@@ -2,6 +2,14 @@
 
 Every release of the `apache` Plugin, newest first, each tagged `apache/v<version>`.
 
+## 0.2.7
+
+Built against `easyssl-contract` 0.2.3. A Deployment keeps the stderr of its
+commands apart instead of printing both streams on stdout, and writes only
+`Syntax OK` to stdout, since what a Deployment writes to stderr is notified to
+the administrators. A command that leaves a daemon holding its output no longer
+holds the Deployment.
+
 ## 0.2.6
 
 Built against `easyssl-contract` 0.2.3. The note a move leaves can no longer

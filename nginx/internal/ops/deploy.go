@@ -9,11 +9,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"syscall"
 
 	"github.com/easyssl-io/easyssl-contract/l10n"
 	"github.com/easyssl-io/easyssl-plugins/internal/buildversion"
+	"github.com/easyssl-io/easyssl-plugins/internal/cmdoutput"
 	"github.com/easyssl-io/easyssl-plugins/internal/hostfile"
 	"github.com/easyssl-io/easyssl-plugins/internal/pemfile"
 	"github.com/easyssl-io/easyssl-plugins/internal/tlscheck"
@@ -303,15 +305,20 @@ func (s serving) alive() bool {
 
 // runScript runs a setting as one `/bin/sh -e -c` script, so a multi-line
 // command stops at its first failing line, with its output on the Plugin's
-// own streams.
+// own streams, except that the lines nginx reports success with on stderr go
+// to stdout.
 func runScript(ctx context.Context, script string, as *syscall.Credential, stdout, stderr io.Writer) error {
 	cmd := exec.CommandContext(ctx, "/bin/sh", "-e", "-c", script)
 	if as != nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Credential: as}
 	}
-	cmd.Stdout, cmd.Stderr = stdout, stderr
-	return cmd.Run()
+	return cmdoutput.Run(cmd, stdout, stderr, reportsSuccess)
 }
+
+// What nginx writes to stderr when a configuration test passes.
+var successLines = regexp.MustCompile(`^nginx: (?:the configuration file .+ syntax is ok|configuration file .+ test is successful)$`)
+
+func reportsSuccess(line string) bool { return successLines.MatchString(line) }
 
 func describeExit(err error) string {
 	var exit *exec.ExitError
