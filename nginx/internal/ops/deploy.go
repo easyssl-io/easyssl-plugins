@@ -316,7 +316,10 @@ func runScript(ctx context.Context, script string, as *syscall.Credential, stdou
 }
 
 // What nginx writes to stderr when a configuration test passes.
-var successLines = regexp.MustCompile(`^nginx: (?:the configuration file .+ syntax is ok|configuration file .+ test is successful)$`)
+// The last is what `nginx -s reload` says before it signals the master, whether
+// or not it can: when it cannot, an error follows and the command fails.
+var successLines = regexp.MustCompile(`^(?:nginx: (?:the configuration file .+ syntax is ok|configuration file .+ test is successful)|` +
+	`\d{4}/\d\d/\d\d \d\d:\d\d:\d\d \[notice\] \d+#\d+: signal process started)$`)
 
 func reportsSuccess(line string) bool { return successLines.MatchString(line) }
 

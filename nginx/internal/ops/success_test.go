@@ -31,6 +31,10 @@ func TestOnlyNginxOwnSuccessLinesCount(t *testing.T) {
 		"nginx: configuration file /etc/nginx/nginx.conf test is successful":       true,
 		"nginx: configuration file /etc/nginx/nginx.conf test failed":              false,
 		"nginx: [emerg] syntax is ok":                                              false,
+		"2026/11/29 11:31:17 [notice] 7605#7605: signal process started":           true,
+		"2026/11/29 11:31:17 [error] 7605#7605: signal process started":            false,
+		"2026/11/29 11:31:17 [notice] 7605#7605: signal process started by cron":   false,
+		"signal process started":                                                   false,
 		"sudo: nginx: configuration file /etc/nginx/nginx.conf test is successful": false,
 	} {
 		if reportsSuccess(line) != want {
