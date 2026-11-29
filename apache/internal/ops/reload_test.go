@@ -37,7 +37,7 @@ func TestAGracefulReloadRunsAsTheMastersUser(t *testing.T) {
 	} {
 		m := &master{PID: self, Exe: exe, PidFile: pidFile, Cred: nobody, Graceful: c.graceful}
 		var out bytes.Buffer
-		if err := reload(context.Background(), m, "id -u", &out); err != nil {
+		if err := reload(context.Background(), m, "id -u", &out, &out); err != nil {
 			t.Fatalf("graceful=%v: %v\n%s", c.graceful, err, out.String())
 		}
 		lines := strings.Split(strings.TrimSpace(out.String()), "\n")

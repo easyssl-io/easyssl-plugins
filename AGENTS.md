@@ -35,6 +35,14 @@ things follow, and both are easy to break by accident:
 - **A Plugin never becomes an Agent dependency.** Nothing in the Agent imports
   this module, and nothing here may assume it can call back into the Agent. The
   stdio protocol is the whole contract.
+- **What is specific to a Plugin lives in that Plugin.** The Agent and the
+  Server treat every Plugin alike, so nothing may rely on either recognizing a
+  Plugin's id, output, commands or files. Above all, the Plugin is the one that
+  knows what the software it runs means by a line: a command that reports
+  success on stderr, as `nginx -t` does, has those exact lines written to stdout
+  by the Plugin, and every other line stays on the stream it came from. A line
+  is moved only when it is known to mean success, so a message nobody
+  anticipated stays on stderr, where a person is expected to look at it.
 - **A Plugin runs with the Agent's privileges**, which on most hosts means root.
   It writes private keys and restarts services. Treat every input as
   attacker-influenced: paths arrive from users and from parsed host

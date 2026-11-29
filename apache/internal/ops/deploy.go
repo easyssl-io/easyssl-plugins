@@ -14,6 +14,7 @@ import (
 
 	"github.com/easyssl-io/easyssl-contract/l10n"
 	"github.com/easyssl-io/easyssl-plugins/internal/buildversion"
+	"github.com/easyssl-io/easyssl-plugins/internal/cmdoutput"
 	"github.com/easyssl-io/easyssl-plugins/internal/hostfile"
 	"github.com/easyssl-io/easyssl-plugins/internal/pemfile"
 )
@@ -128,9 +129,7 @@ func Deploy(ctx context.Context, req DeployRequest, stdout, stderr io.Writer) er
 
 	// Step 9.
 	fmt.Fprintf(stdout, "$ %s\n", req.Settings[SettingTest])
-	out, err := runSetting(ctx, req.Settings[SettingTest], m.runEnv(), m.Cred)
-	io.WriteString(stdout, out)
-	if err != nil {
+	if err := runSetting(ctx, req.Settings[SettingTest], m.runEnv(), m.Cred, stdout, stderr); err != nil {
 		written.Restore(stdout, stderr)
 		return fmt.Errorf("the test command %s, so nothing was reloaded and the previous files were put back", describeExit(err))
 	}
@@ -140,7 +139,7 @@ func Deploy(ctx context.Context, req DeployRequest, stdout, stderr io.Writer) er
 	eps := endpointsFor(file, newAlg)
 	markErrorLog(m)
 
-	if err := reload(ctx, m, req.Settings[SettingReload], stdout); err != nil {
+	if err := reload(ctx, m, req.Settings[SettingReload], stdout, stderr); err != nil {
 		written.Restore(stdout, stderr)
 		if !m.alive() {
 			return recoverMaster(ctx, m, s, stdout, stderr, fmt.Errorf("the reload command %s", describeExit(err)))
@@ -158,7 +157,7 @@ func Deploy(ctx context.Context, req DeployRequest, stdout, stderr io.Writer) er
 	if !m.alive() {
 		return recoverMaster(ctx, m, s, stdout, stderr, err)
 	}
-	if rerr := reload(ctx, m, req.Settings[SettingReload], stdout); rerr != nil {
+	if rerr := reload(ctx, m, req.Settings[SettingReload], stdout, stderr); rerr != nil {
 		return fmt.Errorf("%v; the previous files were put back, and reloading them failed too: %v", err, rerr)
 	}
 	return fmt.Errorf("%v; the previous files were put back and Apache was reloaded with them", err)
@@ -184,16 +183,12 @@ func deployAhead(ctx context.Context, req DeployRequest, certPath, keyPath strin
 		return err
 	}
 	fmt.Fprintf(stdout, "$ %s\n", req.Settings[SettingTest])
-	out, err := runSetting(ctx, req.Settings[SettingTest], nil, cred{})
-	io.WriteString(stdout, out)
-	if err != nil {
+	if err := runSetting(ctx, req.Settings[SettingTest], nil, cred{}, stdout, stderr); err != nil {
 		written.Restore(stdout, stderr)
 		return fmt.Errorf("the test command %s, so nothing was reloaded and the previous files were put back", describeExit(err))
 	}
 	fmt.Fprintf(stdout, "$ %s\n", req.Settings[SettingReload])
-	out, err = runSetting(ctx, req.Settings[SettingReload], nil, cred{})
-	io.WriteString(stdout, out)
-	if err != nil {
+	if err := runSetting(ctx, req.Settings[SettingReload], nil, cred{}, stdout, stderr); err != nil {
 		return fmt.Errorf("the reload command %s; the new files stay in place", describeExit(err))
 	}
 	fmt.Fprintln(stdout, "Installed and reloaded. No running Apache loaded this file before, so what it serves was not checked.")
@@ -310,13 +305,33 @@ func preflight(m *master, s *serverCfg, skip string) error {
 // runSetting runs a test or reload setting as one `/bin/sh -e -c` script, so a
 // multi-line command stops at its first failing line. env nil is this
 // process's environment; a non-root c runs it as that user.
-func runSetting(ctx context.Context, script string, env []string, c cred) (string, error) {
+func runSetting(ctx context.Context, script string, env []string, c cred, stdout, stderr io.Writer) error {
 	var sc *syscall.Credential
 	if !c.IsRoot() {
 		sc = c.Sys()
 	}
-	return runCmd(sc, env, "/bin/sh", "-e", "-c", script)
+	return runStreaming(ctx, sc, env, stdout, stderr, "/bin/sh", "-e", "-c", script)
 }
+
+// runStreaming runs a program as runCmd does, with its output on the Plugin's
+// own streams, except that the line httpd reports success with on stderr goes
+// to stdout.
+func runStreaming(ctx context.Context, c *syscall.Credential, env []string, stdout, stderr io.Writer, name string, args ...string) error {
+	ctx, cancel := context.WithTimeout(ctx, runTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, name, args...)
+	if env != nil {
+		cmd.Env = env
+	}
+	if c != nil {
+		cmd.SysProcAttr = &syscall.SysProcAttr{Credential: c}
+	}
+	return cmdoutput.Run(cmd, stdout, stderr, reportsSuccess)
+}
+
+// reportsSuccess is the one line httpd writes to stderr when a configuration
+// test passes.
+func reportsSuccess(line string) bool { return line == "Syntax OK" }
 
 // reload runs the reload setting with the instance's environment. A master no
 // supervisor manages is reloaded as the user it runs as, after the guard:
@@ -325,7 +340,7 @@ func runSetting(ctx context.Context, script string, env []string, c cred) (strin
 // modules, and honor their LD_LIBRARY_PATH, as root. That user can signal its
 // own master, so nothing needs more. A supervisor's reload stays root's: the
 // supervisor runs the service's own reload, under the service's settings.
-func reload(ctx context.Context, m *master, script string, stdout io.Writer) error {
+func reload(ctx context.Context, m *master, script string, stdout, stderr io.Writer) error {
 	as := cred{}
 	if m.Graceful {
 		if err := m.guard(); err != nil {
@@ -334,9 +349,7 @@ func reload(ctx context.Context, m *master, script string, stdout io.Writer) err
 		as = m.Cred
 	}
 	fmt.Fprintf(stdout, "$ %s\n", script)
-	out, err := runSetting(ctx, script, m.runEnv(), as)
-	io.WriteString(stdout, out)
-	if err != nil {
+	if err := runSetting(ctx, script, m.runEnv(), as, stdout, stderr); err != nil {
 		return fmt.Errorf("the reload command %s", describeExit(err))
 	}
 	return nil

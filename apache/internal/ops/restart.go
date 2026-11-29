@@ -1,7 +1,6 @@
 package ops
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -14,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/easyssl-io/easyssl-plugins/internal/cmdoutput"
 	"github.com/easyssl-io/easyssl-plugins/internal/pemfile"
 	"github.com/easyssl-io/easyssl-plugins/internal/tlscheck"
 )
@@ -38,7 +38,7 @@ func recoverMaster(ctx context.Context, m *master, s *serverCfg, stdout, stderr 
 		fmt.Fprintf(stdout, "error log: %s\n", l)
 	}
 	waitGone(m)
-	how, err := restart(ctx, m, s, stdout)
+	how, err := restart(ctx, m, s, stdout, stderr)
 	if err != nil {
 		return fmt.Errorf("the reload stopped Apache, the previous files were put back, and it could not be started again (%s): %v", how, err)
 	}
@@ -60,35 +60,33 @@ func waitGone(m *master) {
 }
 
 // restart starts m the way it was started, and names how.
-func restart(ctx context.Context, m *master, s *serverCfg, stdout io.Writer) (string, error) {
+func restart(ctx context.Context, m *master, s *serverCfg, stdout, stderr io.Writer) (string, error) {
 	if needsDialog(m, s) {
 		return "not attempted", fmt.Errorf("a key it loads is encrypted and its passphrase is asked for at a terminal (SSLPassPhraseDialog builtin), so it has to be started by hand: %s", strings.Join(m.Argv, " "))
 	}
 	switch {
 	case m.Supervisor.Kind == "systemd":
-		return run(ctx, stdout, "systemctl", "start", m.Supervisor.Name)
+		return run(ctx, stdout, stderr, "systemctl", "start", m.Supervisor.Name)
 	case m.Supervisor.Kind == "openrc":
 		// OpenRC still records the service as started when its daemon exits
 		// on its own, and then refuses to start it; the master is known to be
 		// gone, so that record is reset first.
-		if how, err := run(ctx, stdout, "rc-service", m.Supervisor.Name, "zap"); err != nil {
+		if how, err := run(ctx, stdout, stderr, "rc-service", m.Supervisor.Name, "zap"); err != nil {
 			return how, err
 		}
-		return run(ctx, stdout, "rc-service", m.Supervisor.Name, "start")
+		return run(ctx, stdout, stderr, "rc-service", m.Supervisor.Name, "start")
 	case m.Supervisor.Kind == "runit":
 		return "runsv " + m.Supervisor.Name + " starts it again", nil
 	case m.PPID == 1 && foreground(m) && !onSystemd():
 		return "init starts it again (respawn)", nil
 	}
-	return startSnapshot(ctx, m, stdout)
+	return startSnapshot(ctx, m, stdout, stderr)
 }
 
-func run(ctx context.Context, stdout io.Writer, name string, args ...string) (string, error) {
+func run(ctx context.Context, stdout, stderr io.Writer, name string, args ...string) (string, error) {
 	how := name + " " + strings.Join(args, " ")
 	fmt.Fprintf(stdout, "$ %s\n", how)
-	out, err := runCmd(nil, nil, name, args...)
-	io.WriteString(stdout, out)
-	return how, err
+	return how, runStreaming(ctx, nil, nil, stdout, stderr, name, args...)
 }
 
 func onSystemd() bool {
@@ -128,7 +126,7 @@ func needsDialog(m *master, s *serverCfg) bool {
 // Plugin, which runs inside the Agent's unit: there it would see the Agent's
 // private /tmp (PrivateTmp=yes) and be killed with the Agent's control group
 // whenever the Agent stops.
-func startSnapshot(ctx context.Context, m *master, stdout io.Writer) (string, error) {
+func startSnapshot(ctx context.Context, m *master, stdout, stderr io.Writer) (string, error) {
 	script := `exec "$0" "$@"`
 	if m.NoFile != "" {
 		script = `ulimit -Sn ` + shellQuote(m.NoFile) + ` 2>/dev/null || true; ` + script
@@ -139,7 +137,7 @@ func startSnapshot(ctx context.Context, m *master, stdout io.Writer) (string, er
 	argv := append([]string{"/bin/sh", "-c", script, m.Exe}, m.Replay...)
 	argv = append(argv, "-k", "start")
 	if onSystemd() {
-		return startTransient(ctx, m, argv, stdout)
+		return startTransient(ctx, m, argv, stdout, stderr)
 	}
 	how := strings.Join(argv[3:], " ")
 	fmt.Fprintf(stdout, "$ %s\n", how)
@@ -150,8 +148,6 @@ func startSnapshot(ctx context.Context, m *master, stdout io.Writer) (string, er
 	if !m.Cred.IsRoot() {
 		cmd.SysProcAttr.Credential = m.Cred.Sys()
 	}
-	var out bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &out
 	if foreground(m) {
 		// It never detaches, so it is left running rather than waited for.
 		if err := cmd.Start(); err != nil {
@@ -159,12 +155,10 @@ func startSnapshot(ctx context.Context, m *master, stdout io.Writer) (string, er
 		}
 		return how, cmd.Process.Release()
 	}
-	err := cmd.Run() // httpd detaches and this returns
-	io.WriteString(stdout, out.String())
-	return how, err
+	return how, cmdoutput.Run(cmd, stdout, stderr, reportsSuccess) // httpd detaches and this returns
 }
 
-func startTransient(ctx context.Context, m *master, argv []string, stdout io.Writer) (string, error) {
+func startTransient(ctx context.Context, m *master, argv []string, stdout, stderr io.Writer) (string, error) {
 	// The environment goes through a root-only file rather than --setenv, which
 	// would put every value on systemd-run's world-readable command line.
 	envFile, err := os.CreateTemp("/run", "easyssl-apache-env-")
@@ -199,7 +193,7 @@ func startTransient(ctx context.Context, m *master, argv []string, stdout io.Wri
 	}
 	args = append(args, "--")
 	args = append(args, argv...)
-	_, err = run(ctx, stdout, "systemd-run", args...)
+	_, err = run(ctx, stdout, stderr, "systemd-run", args...)
 	return "systemd-run --unit " + unit, err
 }
 

@@ -2,6 +2,14 @@
 
 Every release of the `nginx` Plugin, newest first, each tagged `nginx/v<version>`.
 
+## 0.2.7
+
+Built against `easyssl-contract` 0.2.3. The two lines `nginx -t` reports success
+with on stderr, and the notice `nginx -s reload` starts with, are written to
+stdout, since what a Deployment writes to stderr is notified to the
+administrators. A test or reload command that leaves a daemon
+holding its output no longer holds the Deployment.
+
 ## 0.2.6
 
 Built against `easyssl-contract` 0.2.3. The note a move leaves no longer

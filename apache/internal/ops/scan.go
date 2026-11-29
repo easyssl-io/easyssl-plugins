@@ -563,10 +563,13 @@ func (m *master) alive() bool {
 	return err == nil && strings.TrimSuffix(exe, " (deleted)") == m.Exe
 }
 
+// runTimeout bounds one command this Plugin runs.
+const runTimeout = 30 * time.Second
+
 // runCmd runs a program with the given environment (nil: this process's) and
 // credentials (nil: this process's), with combined output.
 func runCmd(c *syscall.Credential, env []string, name string, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, name, args...)
 	if env != nil {

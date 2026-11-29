@@ -199,7 +199,7 @@ func relocate(ctx context.Context, p l10n.Printer, req RelocateRequest, masters 
 // configuration is back, and words how that went.
 func startAgain(ctx context.Context, p l10n.Printer, m *master, s *serverCfg, stdout io.Writer) string {
 	waitGone(m)
-	how, err := restart(ctx, m, s, stdout)
+	how, err := restart(ctx, m, s, stdout, stdout)
 	if err != nil {
 		return p.T("apache.relocate.restart_failed",
 			"The original configuration is back, but Apache could not be started again (`{how}`): {error}", "how", how, "error", err)
@@ -351,14 +351,12 @@ var (
 	// user and with its environment.
 	testMaster = func(ctx context.Context, m *master, stdout io.Writer) error {
 		fmt.Fprintf(stdout, "$ %s\n", m.testCommand())
-		out, err := runSetting(ctx, m.testCommand(), m.runEnv(), m.Cred)
-		io.WriteString(stdout, out)
-		return err
+		return runSetting(ctx, m.testCommand(), m.runEnv(), m.Cred, stdout, stdout)
 	}
 	// reloadMaster runs the reload discovery derived for the master, as
 	// deploy does.
 	reloadMaster = func(ctx context.Context, m *master, stdout io.Writer) error {
-		return reload(ctx, m, m.reloadCommand(), stdout)
+		return reload(ctx, m, m.reloadCommand(), stdout, stdout)
 	}
 	// stillRunning is whether the master runs the binary it ran.
 	stillRunning = func(m *master) bool { return m.alive() }
