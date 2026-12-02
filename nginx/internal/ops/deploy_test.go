@@ -371,3 +371,18 @@ MIIBmTCCAT+gAwIBAgIUQ...
 		t.Error("a refused Deployment wrote something")
 	}
 }
+
+// A Target set up with the directory its files go in is refused with that
+// said, before anything is written.
+func TestDeployRefusesADirectory(t *testing.T) {
+	dir := ownedDir(t)
+	certs := filepath.Join(dir, "certs")
+	if err := os.Mkdir(certs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_, err := deployTo(t, dir, issue(t, "ec", "a.example.test"), "", 0, certs, filepath.Join(dir, "site.key"))
+	want := "`" + certs + "` is a directory, and a Deployment writes a file there. Set the certificate file to the file itself, such as `" + filepath.Join(certs, "example.com.pem") + "`."
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("a directory as the certificate file: %v", err)
+	}
+}

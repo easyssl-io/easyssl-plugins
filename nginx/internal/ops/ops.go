@@ -56,14 +56,14 @@ func declarations() []SettingDeclaration {
 			Key: SettingCertificate, Label: literal("ssl_certificate"), Type: plugincontract.SettingTypePath,
 			Required: true, Identity: true, Summary: true,
 			Description: T("nginx.setting.ssl_certificate.description",
-				"The file nginx reads the Certificate from, written as the Certificate followed by its chain. "+
+				"The file nginx reads the Certificate from, written as the Certificate followed by its chain. A file, not a directory. "+
 					"A discovered Target names the file nginx actually loads, with symlinks followed."),
 		},
 		{
 			Key: SettingKey, Label: literal("ssl_certificate_key"), Type: plugincontract.SettingTypePath,
 			Required: true,
 			Description: T("nginx.setting.ssl_certificate_key.description",
-				"The file nginx reads the private key from.\n\n"+
+				"The file nginx reads the private key from. A file, not a directory.\n\n"+
 					"Both files keep everything about the files they replace except their content: owner, mode, "+
 					"ACLs and other extended attributes, SELinux label included. A new file is `0600`."),
 		},
