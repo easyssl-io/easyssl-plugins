@@ -4,7 +4,7 @@ Every release of the `generic-cli` Plugin, newest first, each tagged `generic-cl
 
 ## 0.2.8
 
-Built against `easyssl-contract` 0.2.3. No change in what it does: 0.2.7
+Built against `easyssl-contract` 0.2.0. No change in what it does: 0.2.7
 rebuilt, released with the nginx and Apache 0.2.8 because the code the Plugins
 share changed.
 
