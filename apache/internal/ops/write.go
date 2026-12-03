@@ -1,6 +1,8 @@
 package ops
 
 import (
+	"path/filepath"
+
 	"github.com/easyssl-io/easyssl-contract/l10n"
 	"github.com/easyssl-io/easyssl-plugins/internal/hostfile"
 )
@@ -13,6 +15,18 @@ func pathProblems(path string, key bool) []msg {
 	var out []msg
 	for _, pr := range hostfile.Problems(path) {
 		switch {
+		case pr.Kind == hostfile.Directory && key:
+			out = append(out, func(p l10n.Printer) string {
+				return p.T("apache.problem.key_directory",
+					"Its key `{key}` is a directory, and a Deployment writes a file there. Set the key file to the file itself, such as `{example}`.",
+					"key", pr.Path, "example", filepath.Join(pr.Path, "example.com.key"))
+			})
+		case pr.Kind == hostfile.Directory:
+			out = append(out, func(p l10n.Printer) string {
+				return p.T("apache.problem.directory",
+					"`{path}` is a directory, and a Deployment writes a file there. Set the certificate file to the file itself, such as `{example}`.",
+					"path", pr.Path, "example", filepath.Join(pr.Path, "example.com.pem"))
+			})
 		case pr.Kind == hostfile.HardLink && key:
 			out = append(out, func(p l10n.Printer) string {
 				return p.T("apache.problem.key_hard_link",

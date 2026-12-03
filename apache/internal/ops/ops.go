@@ -65,14 +65,14 @@ func declarations() []SettingDeclaration {
 			Key: SettingCertificate, Label: literal("SSLCertificateFile"), Type: plugincontract.SettingTypePath,
 			Required: true, Identity: true, Summary: true,
 			Description: T("apache.setting.certificate.description",
-				"The file Apache reads the Certificate from, written as the Certificate followed by its chain. "+
+				"The file Apache reads the Certificate from, written as the Certificate followed by its chain. A file, not a directory. "+
 					"A discovered Target names the file Apache actually loads, with symlinks followed."),
 		},
 		{
 			Key: SettingKey, Label: literal("SSLCertificateKeyFile"), Type: plugincontract.SettingTypePath,
 			Required: true,
 			Description: T("apache.setting.key.description",
-				"The file Apache reads the private key from.\n\n"+
+				"The file Apache reads the private key from. A file, not a directory.\n\n"+
 					"Both files keep everything about the files they replace except their content: owner, mode, "+
 					"ACLs and other extended attributes, SELinux label included. A new file is `0600`."),
 		},

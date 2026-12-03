@@ -3,6 +3,7 @@ package ops
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/easyssl-io/easyssl-contract/l10n"
@@ -18,6 +19,14 @@ func pathProblems(path string, key bool) []l10n.Text {
 	var out []l10n.Text
 	for _, pr := range hostfile.Problems(path) {
 		switch {
+		case pr.Kind == hostfile.Directory && key:
+			out = append(out, T("nginx.problem.key_directory",
+				"Its key `{key}` is a directory, and a Deployment writes a file there. Set the key file to the file itself, such as `{example}`.",
+				"key", pr.Path, "example", filepath.Join(pr.Path, "example.com.key")))
+		case pr.Kind == hostfile.Directory:
+			out = append(out, T("nginx.problem.directory",
+				"`{path}` is a directory, and a Deployment writes a file there. Set the certificate file to the file itself, such as `{example}`.",
+				"path", pr.Path, "example", filepath.Join(pr.Path, "example.com.pem")))
 		case pr.Kind == hostfile.HardLink && key:
 			out = append(out, T("nginx.problem.key_hard_link",
 				"Its key `{key}` has {links} hard links, and replacing it would leave the other names with the previous content.",

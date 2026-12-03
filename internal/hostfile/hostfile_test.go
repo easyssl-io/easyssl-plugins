@@ -241,3 +241,13 @@ func TestWritePairRefusesReplacingAnEncryptedKey(t *testing.T) {
 type discard struct{}
 
 func (discard) Write(p []byte) (int, error) { return len(p), nil }
+
+// A directory where a file is meant is said as that, and not as the hard
+// links every directory has: its name and its own `.`.
+func TestProblemsNameADirectory(t *testing.T) {
+	dir := t.TempDir()
+	got := Problems(dir)
+	if len(got) != 1 || got[0].Kind != Directory || got[0].Path != dir {
+		t.Fatalf("Problems(a directory) = %+v, want only Directory", got)
+	}
+}

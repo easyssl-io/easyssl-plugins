@@ -2,6 +2,12 @@
 
 Every release of the `nginx` Plugin, newest first, each tagged `nginx/v<version>`.
 
+## 0.2.8
+
+Built against `easyssl-contract` 0.2.3. A Deployment whose certificate or key
+path is a directory fails saying so, instead of reporting hard links, and both
+settings say they take a file, not a directory.
+
 ## 0.2.7
 
 Built against `easyssl-contract` 0.2.3. The two lines `nginx -t` reports success

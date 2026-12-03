@@ -19,6 +19,11 @@ const (
 	// Unsafe is a path a user other than its owner could redirect; Reason says
 	// how.
 	Unsafe
+	// Directory is a path that names a directory, where a file is meant: a
+	// Target set up by hand with the directory its files go in. It is the only
+	// problem reported for it, since a directory's own link count would read as
+	// hard links.
+	Directory
 )
 
 // Problem is why a file cannot be replaced safely, as data a Plugin words in
@@ -36,6 +41,9 @@ type Problem struct {
 // knows those clients and refuses such a path before running any Plugin, so
 // the rule lives in one place.
 func Problems(path string) []Problem {
+	if info, err := os.Stat(path); err == nil && info.IsDir() {
+		return []Problem{{Kind: Directory, Path: path}}
+	}
 	var out []Problem
 	if m, err := MetaOf(path); err == nil {
 		if m.Nlink > 1 {
