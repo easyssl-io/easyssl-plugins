@@ -315,11 +315,14 @@ func runScript(ctx context.Context, script string, as *syscall.Credential, stdou
 	return cmdoutput.Run(cmd, stdout, stderr, reportsSuccess)
 }
 
-// What nginx writes to stderr when a configuration test passes.
-// The last is what `nginx -s reload` says before it signals the master, whether
-// or not it can: when it cannot, an error follows and the command fails.
+// What nginx writes to stderr that is not a problem: the two lines of a
+// configuration test that passes, and any of its log lines at the levels below
+// `warn` (`notice`, `info`, `debug`), such as a module announcing itself
+// (ModSecurity's "rules loaded") or what `nginx -s reload` says before it
+// signals the master, which, when it cannot, an error follows. `warn` and
+// above stay on stderr, which is what a person is notified of.
 var successLines = regexp.MustCompile(`^(?:nginx: (?:the configuration file .+ syntax is ok|configuration file .+ test is successful)|` +
-	`\d{4}/\d\d/\d\d \d\d:\d\d:\d\d \[notice\] \d+#\d+: signal process started)$`)
+	`\d{4}/\d\d/\d\d \d\d:\d\d:\d\d \[(?:notice|info|debug)\] \d+#\d+: .*)$`)
 
 func reportsSuccess(line string) bool { return successLines.MatchString(line) }
 
