@@ -7,8 +7,9 @@
 # so its tag is `<PLUGIN>/v<VERSION>`, the Go convention for a module in a
 # subdirectory; the tag sets the version its `describe` answer reports. Refuses
 # a dirty tree, an existing tag, a directory with no go.mod and a version
-# `<PLUGIN>/CHANGELOG.md` has no `## VERSION` entry for, and runs the Plugin's
-# tests.
+# `<PLUGIN>/CHANGELOG.md` has no `## VERSION` entry for, or whose entry names a
+# contract version other than the one `<PLUGIN>/go.mod` requires, and runs the
+# Plugin's tests.
 #
 # It then builds the release for every platform in PLATFORMS, as a Server
 # builds it, and records it at the top of `<PLUGIN>/releases.json`: version,
@@ -40,6 +41,11 @@ if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
 fi
 grep -qx "## $version" "$plugin/CHANGELOG.md" 2>/dev/null ||
   { echo "$plugin/CHANGELOG.md has no \"## $version\" entry: write what this release changes first, in its own commit" >&2; exit 1; }
+contract=$(awk '{ for (i = 1; i < NF; i++) if ($i == "github.com/easyssl-io/easyssl-contract" && $(i+1) ~ /^v/) { print substr($(i+1), 2); exit } }' "$plugin/go.mod")
+stated=$(awk -v head="## $version" '$0 == head { f = 1; next } f && /^## / { exit } f' "$plugin/CHANGELOG.md" | tr '\n' ' ' |
+  sed -n 's/.*Built against `easyssl-contract` \([0-9][0-9.]*[0-9]\).*/\1/p')
+[ "$stated" = "$contract" ] ||
+  { echo "the \"## $version\" entry of $plugin/CHANGELOG.md says it is built against easyssl-contract ${stated:-nothing}, but $plugin/go.mod requires $contract: write \"Built against \`easyssl-contract\` $contract.\"" >&2; exit 1; }
 (cd "$plugin" && GOWORK=off go test ./...)
 
 . scripts/lib/build.sh

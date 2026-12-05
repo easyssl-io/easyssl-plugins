@@ -3,8 +3,9 @@
 # here is ever tagged: a release records itself at the top of
 # `<plugin>/releases.json`, with a build per platform whose digest is its
 # bytes', commits that and tags `<plugin>/v<version>` on the commit, and
-# refuses a repeated tag, a dirty tree, a directory that is not a Plugin and a
-# version without a CHANGELOG.md entry. The clone takes no tags,
+# refuses a repeated tag, a dirty tree, a directory that is not a Plugin, a
+# version without a CHANGELOG.md entry and an entry naming a contract version
+# other than the one go.mod requires. The clone takes no tags,
 # and the test uses versions 0.901.x, which no real release reaches, so it
 # passes whatever this repository has released.
 set -eu
@@ -29,13 +30,23 @@ expect() { # expect STATUS DESCRIPTION COMMAND...
   if "$@" >"$work/out" 2>&1; then got=0; else got=1; fi
   if [ "$got" != "$want" ]; then echo "FAIL: $what (exit $got)"; cat "$work/out"; fail=1; fi
 }
-entry() { # entry VERSION, committed
-  printf '\n## %s\n\nA test release.\n' "$1" >> generic-cli/CHANGELOG.md
+contract=$(awk '$1 == "github.com/easyssl-io/easyssl-contract" { print substr($2, 2); exit }' generic-cli/go.mod)
+entry() { # entry VERSION [CONTRACT], committed; CONTRACT defaults to the one go.mod requires, "" leaves the line out
+  if [ $# -gt 1 ] && [ -z "$2" ]; then line=; else line="Built against \`easyssl-contract\` ${2:-$contract}. "; fi
+  printf '\n## %s\n\n%sA test release.\n' "$1" "$line" >> generic-cli/CHANGELOG.md
   git add generic-cli/CHANGELOG.md && git commit -q -m "entry $1"
 }
 expect 1 "a directory that is not a Plugin" scripts/release.sh internal 0.901.0
 expect 1 "a version CHANGELOG.md has no entry for" scripts/release.sh generic-cli 0.901.0
 grep -q 'CHANGELOG.md has no' "$work/out" || { echo "FAIL: the refusal does not name CHANGELOG.md"; fail=1; }
+entry 0.901.0 9.9.9
+expect 1 "an entry naming a contract go.mod does not require" scripts/release.sh generic-cli 0.901.0
+grep -q "requires $contract" "$work/out" || { echo "FAIL: the refusal does not name the contract go.mod requires"; fail=1; }
+git reset -q --hard HEAD~1
+entry 0.901.0 ""
+expect 1 "an entry naming no contract" scripts/release.sh generic-cli 0.901.0
+grep -q "built against easyssl-contract nothing" "$work/out" || { echo "FAIL: the refusal does not say the entry names no contract"; fail=1; }
+git reset -q --hard HEAD~1
 # A release tagged before releases.json existed, which the first recorded
 # release records too, rebuilt for its digests.
 git tag generic-cli/v0.900.0
