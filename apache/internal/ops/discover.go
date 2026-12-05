@@ -629,8 +629,9 @@ func analyze(masters []*master, read configReader) ([]DiscoveredTarget, []l10n.T
 		if len(t.References) > plugincontract.MaxReferences {
 			// The answer would be refused whole; a move of this certificate is
 			// refused instead, since its confirmed references would not be
-			// all of them.
+			// all of them, and the Agent is told so it offers none.
 			t.References = t.References[:plugincontract.MaxReferences]
+			t.ReferencesTruncated = true
 		}
 		if sv.readErr[f.path] == nil {
 			ci := sv.infos[f.path]

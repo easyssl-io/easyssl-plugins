@@ -2,6 +2,13 @@
 
 Every release of the `nginx` Plugin, newest first, each tagged `nginx/v<version>`.
 
+## 0.2.9
+
+Built against `easyssl-contract` 0.2.6. A certificate named on more
+configuration lines than the contract's limit, now 200 instead of 100, is
+reported with the first 200 and marked as truncated, so the Agent no longer
+offers to move it.
+
 ## 0.2.8
 
 Built against `easyssl-contract` 0.2.3. A Deployment whose certificate or key

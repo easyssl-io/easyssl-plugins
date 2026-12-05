@@ -184,8 +184,9 @@ func analyze(found []instance) ([]DiscoveredTarget, []l10n.Text) {
 		if len(t.References) > plugincontract.MaxReferences {
 			// The answer would be refused whole; a move of this certificate is
 			// refused instead, since its confirmed references would not be
-			// all of them.
+			// all of them, and the Agent is told so it offers none.
 			t.References = t.References[:plugincontract.MaxReferences]
+			t.ReferencesTruncated = true
 		}
 		// What the file itself says, absent when nothing could be read from
 		// it.
