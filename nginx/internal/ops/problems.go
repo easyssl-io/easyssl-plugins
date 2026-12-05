@@ -49,6 +49,14 @@ func pathProblems(path string, key bool) []l10n.Text {
 			out = append(out, T("nginx.problem.unsafe_path",
 				"The certificate file cannot be replaced safely, because a user other than its owner could change where its path leads: {reason}.",
 				"reason", pr.Reason))
+		case pr.Kind == hostfile.Unreachable && key:
+			out = append(out, T("nginx.problem.key_unreachable",
+				"Its key `{key}` would be written as uid {writer}, who owns a directory on its way and cannot get to it: `{dir}` is mode {mode} and belongs to uid {owner}, so every write would fail with \"permission denied\". Give the directories on the way one owner, usually root, and discover again.",
+				"key", pr.Path, "dir", pr.Dir, "mode", fmt.Sprintf("%04o", uint32(pr.Mode)), "owner", pr.Owner, "writer", pr.Writer))
+		case pr.Kind == hostfile.Unreachable:
+			out = append(out, T("nginx.problem.unreachable",
+				"The certificate file would be written as uid {writer}, who owns a directory on its way and cannot get to it: `{dir}` is mode {mode} and belongs to uid {owner}, so every write would fail with \"permission denied\". Give the directories on the way one owner, usually root, and discover again.",
+				"dir", pr.Dir, "mode", fmt.Sprintf("%04o", uint32(pr.Mode)), "owner", pr.Owner, "writer", pr.Writer))
 		}
 	}
 	return out

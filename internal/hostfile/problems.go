@@ -24,6 +24,11 @@ const (
 	// problem reported for it, since a directory's own link count would read as
 	// hard links.
 	Directory
+	// Unreachable is a file whose writer, the user that owns a directory on the
+	// way (WriterFor), cannot get to it: Dir, of mode Mode and owner Owner,
+	// does not let Writer through, so every write fails with "permission
+	// denied".
+	Unreachable
 )
 
 // Problem is why a file cannot be replaced safely, as data a Plugin words in
@@ -33,6 +38,10 @@ type Problem struct {
 	Path   string
 	Links  uint64
 	Reason string
+	// Dir, Mode, Owner and Writer describe an Unreachable file.
+	Dir           string
+	Mode          os.FileMode
+	Owner, Writer uint32
 }
 
 // Problems is what keeps a file from being replaced safely, for discovery to
@@ -53,8 +62,12 @@ func Problems(path string) []Problem {
 			out = append(out, Problem{Kind: ImmutableFile, Path: path})
 		}
 	}
-	if _, err := WriterFor(path); errors.Is(err, ErrUnsafe) {
+	w, err := WriterFor(path)
+	if errors.Is(err, ErrUnsafe) {
 		out = append(out, Problem{Kind: Unsafe, Path: path, Reason: strings.TrimPrefix(err.Error(), ErrUnsafe.Error()+": ")})
+	}
+	if d := unreachable(path); d != nil && w != nil {
+		out = append(out, Problem{Kind: Unreachable, Path: path, Dir: d.Path, Mode: d.Mode.Perm(), Owner: d.UID, Writer: w.UID})
 	}
 	return out
 }
