@@ -2,6 +2,13 @@
 
 Every release of the `apache` Plugin, newest first, each tagged `apache/v<version>`.
 
+## 0.2.10
+
+Built against `easyssl-contract` 0.2.6. Discovery warns when the user a
+certificate or key file would be written as cannot reach it (a directory on the
+way it cannot enter), so such a Target is not offered, and a Deployment to one
+refuses with that reason instead of failing halfway.
+
 ## 0.2.9
 
 Built against `easyssl-contract` 0.2.6. A certificate named on more
