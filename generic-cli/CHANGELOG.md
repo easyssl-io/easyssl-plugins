@@ -2,6 +2,12 @@
 
 Every release of the `generic-cli` Plugin, newest first, each tagged `generic-cli/v<version>`.
 
+## 0.2.9
+
+Built against `easyssl-contract` 0.2.0, with Go 1.26.12, which fixes
+GO-2026-7037, GO-2026-7049, GO-2026-7051 and GO-2026-7052 in `net/http` and
+GO-2026-7039 in `mime/multipart`. No change in what it does.
+
 ## 0.2.8
 
 Built against `easyssl-contract` 0.2.0. No change in what it does: 0.2.7
