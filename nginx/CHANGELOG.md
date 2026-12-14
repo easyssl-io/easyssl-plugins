@@ -2,6 +2,11 @@
 
 Every release of the `nginx` Plugin, newest first, each tagged `nginx/v<version>`.
 
+## 0.2.13
+
+Built against `easyssl-contract` 0.2.6. No change in what it does: released so
+the Plugins pinned with the Agent 0.2.12 and `apache` 0.2.13 are all releases.
+
 ## 0.2.12
 
 Built against `easyssl-contract` 0.2.6. A Deployment refuses a certificate or
