@@ -2,6 +2,12 @@
 
 Every release of the `generic-cli` Plugin, newest first, each tagged `generic-cli/v<version>`.
 
+## 0.2.10
+
+Built against `easyssl-contract` 0.2.0. No change in what it does: released
+because the code it shares with the other Plugins changed, for a check it does
+not use.
+
 ## 0.2.9
 
 Built against `easyssl-contract` 0.2.0, with Go 1.26.12, which fixes
