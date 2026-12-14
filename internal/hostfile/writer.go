@@ -117,7 +117,8 @@ var ErrUnsafe = errors.New("unsafe path")
 // user's one are fine, because the user is who writes. In a user's directory
 // a file that exists must belong to that user, who cannot give a new file
 // someone else's ownership. Directories that do not exist yet are created by
-// the writer, so they are its own.
+// the writer, so they are its own. It judges path as it is, so a file named
+// through symlinks is found with Resolve, which judges the links' directories.
 func WriterFor(path string) (*Cred, error) {
 	dir := filepath.Dir(path)
 	var owner uint32

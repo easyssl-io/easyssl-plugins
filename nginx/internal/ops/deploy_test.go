@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/easyssl-io/easyssl-plugins/internal/testroot"
 )
 
 // deployTo runs Deploy with the Target's files under dir and commands that
@@ -384,5 +386,29 @@ func TestDeployRefusesADirectory(t *testing.T) {
 	want := "`" + certs + "` is a directory, and a Deployment writes a file there. Set the certificate file to the file itself, such as `" + filepath.Join(certs, "example.com.pem") + "`."
 	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("a directory as the certificate file: %v", err)
+	}
+}
+
+// A Target whose file is a symlink in a user's directory to a file root
+// writes is refused before anything is written or run: the user could point
+// it at any of root's files. https://github.com/easyssl-io/easyssl-parent/issues/357
+func TestDeployRefusesALinkAnotherUserCanRetarget(t *testing.T) {
+	dir := ownedDir(t)
+	file := testroot.RootsFileAndAUsersDir(t, dir, ownedDir(t))
+	before := content(t, file)
+	link := filepath.Join(dir, "c.pem")
+	if err := os.Symlink(file, link); err != nil {
+		t.Fatal(err)
+	}
+	logDir := ownedDir(t)
+	out, err := deployTo(t, logDir, issue(t, "ec", "a.example.test"), "", 0, link, filepath.Join(dir, "k.pem"))
+	if err == nil || !strings.Contains(err.Error(), "unsafe path") {
+		t.Fatalf("deploy: %v\n%s", err, out)
+	}
+	if content(t, file) != before {
+		t.Error("root's file was written")
+	}
+	if _, err := os.Stat(filepath.Join(logDir, "log")); !os.IsNotExist(err) {
+		t.Error("a command ran for a refused Deployment")
 	}
 }

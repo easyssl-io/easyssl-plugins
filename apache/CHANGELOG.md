@@ -2,6 +2,13 @@
 
 Every release of the `apache` Plugin, newest first, each tagged `apache/v<version>`.
 
+## 0.2.12
+
+Built against `easyssl-contract` 0.2.6. A Deployment refuses a certificate or
+key path that a user other than root or the file's writer could redirect, such
+as a symlink in a directory another user owns, with an `unsafe path` error
+naming that directory, instead of writing the file it leads to as root.
+
 ## 0.2.11
 
 Built against `easyssl-contract` 0.2.6, with Go 1.26.12, which fixes

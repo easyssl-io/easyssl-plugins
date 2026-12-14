@@ -207,3 +207,67 @@ func TestWriteAsReportsAChildThatDidNotStart(t *testing.T) {
 		t.Fatalf("err = %v, want one naming the cause", err)
 	}
 }
+
+// In a sticky directory such as /tmp others may not replace an entry, but its
+// owner may: a link of nobody's there to a file of root's is refused, and
+// root's own is followed.
+func TestResolveInAStickyDirectory(t *testing.T) {
+	testroot.Require(t)
+	d := ownedDir(t)
+	sticky := filepath.Join(d, "tmp")
+	if err := os.Mkdir(sticky, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(sticky, 0o777|os.ModeSticky); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(d, "root.pem")
+	if err := os.WriteFile(file, []byte("root's"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	roots := filepath.Join(sticky, "root.pem")
+	theirs := filepath.Join(sticky, "nobody.pem")
+	for _, l := range []string{roots, theirs} {
+		if err := os.Symlink(file, l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Lchown(theirs, nobody, nobody); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Resolve(roots); err != nil || got != file {
+		t.Errorf("root's link: Resolve = %q, %v; want %s", got, err, file)
+	}
+	if got, err := Resolve(theirs); !errors.Is(err, ErrUnsafe) {
+		t.Errorf("nobody's link: Resolve = %q, %v; want ErrUnsafe", got, err)
+	}
+}
+
+// A link to a user's file is followed whether it sits in root's directory or
+// in that user's, since the file is written as that user (WriterFor) either way.
+func TestResolveIntoAUsersDirectory(t *testing.T) {
+	testroot.Require(t)
+	user := filepath.Join(ownedDir(t), "user")
+	if err := os.Mkdir(user, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(user, "c.pem")
+	if err := os.WriteFile(file, []byte("theirs"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{user, file} {
+		if err := os.Chown(p, nobody, nobody); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fromRoot := filepath.Join(ownedDir(t), "c.pem")
+	fromUser := filepath.Join(user, "live.pem")
+	for _, l := range []string{fromRoot, fromUser} {
+		if err := os.Symlink(file, l); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := Resolve(l); err != nil || got != file {
+			t.Errorf("Resolve(%s) = %q, %v; want %s", l, got, err, file)
+		}
+	}
+}

@@ -179,11 +179,13 @@ func reload(ctx context.Context, req DeployRequest, guards []func() error, as *s
 // target is the file a setting names, followed through symlinks when it
 // exists: replacing a symlink with a regular file would cut whatever else it
 // links (a certbot `live/` directory, a shared snippet) away from the file.
+// A link a user other than the file's writer could retarget is refused
+// (hostfile.Resolve).
 func target(setting string) (string, error) {
 	if !filepath.IsAbs(setting) {
 		return "", fmt.Errorf("%q is not an absolute path; a discovered Target names one, and a Target created by hand must too", setting)
 	}
-	real, err := filepath.EvalSymlinks(setting)
+	real, err := hostfile.Resolve(setting)
 	if errors.Is(err, os.ErrNotExist) {
 		return filepath.Clean(setting), nil
 	}

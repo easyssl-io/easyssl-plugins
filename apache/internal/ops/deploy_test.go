@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/easyssl-io/easyssl-plugins/internal/testroot"
 )
 
 // deployAheadTo runs Deploy with no Apache running, as for a Target set up
@@ -143,4 +145,29 @@ func pemKey(t *testing.T, k crypto.Signer) []byte {
 		t.Fatal(err)
 	}
 	return pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
+}
+
+// A Target whose file is a symlink in a user's directory to a file root
+// writes is refused before anything is written or run: the user could point
+// it at any of root's files. https://github.com/easyssl-io/easyssl-parent/issues/357
+func TestDeployRefusesALinkAnotherUserCanRetarget(t *testing.T) {
+	dir := ownedDir(t)
+	file := testroot.RootsFileAndAUsersDir(t, dir, ownedDir(t))
+	before := read(t, file)
+	link := filepath.Join(dir, "c.pem")
+	if err := os.Symlink(file, link); err != nil {
+		t.Fatal(err)
+	}
+	logDir := ownedDir(t)
+	cert, key := newPair(t, "a.test")
+	out, err := deployAheadTo(t, logDir, cert, key, link, filepath.Join(dir, "k.pem"), 0)
+	if err == nil || !strings.Contains(err.Error(), "unsafe path") {
+		t.Fatalf("deploy: %v\n%s", err, out)
+	}
+	if read(t, file) != before {
+		t.Error("root's file was written")
+	}
+	if _, err := os.Stat(filepath.Join(logDir, "log")); !os.IsNotExist(err) {
+		t.Error("a command ran for a refused Deployment")
+	}
 }
