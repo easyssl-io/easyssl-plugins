@@ -62,6 +62,7 @@
   "apache.relocate.mismatch.extra": "- encontrada, no confirmada: `{at}` `{setting} {value}`",
   "apache.relocate.nothing": "Nada que cambiar: ninguna línea de la configuración nombra estas rutas.",
   "apache.relocate.config_changed": "No se cambió nada: `{files}` cambió desde que Apache (`pid {pid}`) cargó su configuración por última vez, así que una recarga también aplicaría esos cambios. Recarga Apache cuando estén listos y vuelve a ejecutar esto.",
+  "apache.relocate.preflight": "No se cambió nada, porque recargar Apache (`pid {pid}`) lo detendría: {error}.",
   "apache.relocate.guard": "No se cambió nada, porque la recarga no llegaría a Apache (`pid {pid}`): {error}",
   "apache.relocate.not_found": "No se cambió nada: {error}. Ejecuta el comando de nuevo para ver la configuración como está ahora.",
   "apache.relocate.write_failed": "No se cambió nada, porque no pudo escribirse un archivo de configuración: {error}",

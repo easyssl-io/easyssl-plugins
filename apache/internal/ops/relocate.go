@@ -27,8 +27,9 @@ var errFailed = errors.New("relocate failed; stdout says why")
 // names, tests every instance that loads a changed file as the instance,
 // reloads it, and checks that the master survived the reload. It changes
 // nothing unless the references its own reading of the configuration finds
-// for the moves are exactly the confirmed ones, and puts every file back when
-// any step fails, starting a master the reload stopped again.
+// for the moves are exactly the confirmed ones and every pair a reloaded
+// master will load passes a Deployment's preflight, and puts every file back
+// when any step fails, starting a master the reload stopped again.
 func Relocate(ctx context.Context, req RelocateRequest, stdout, stderr io.Writer) error {
 	p := catalog.In(hostLanguage())
 	fmt.Fprintf(stdout, "%s %s · relocate\n", Name, buildversion.Version)
@@ -121,6 +122,21 @@ func relocate(ctx context.Context, p l10n.Printer, req RelocateRequest, masters 
 					"pid", m.PID, "error", err))
 				return errFailed
 			}
+		}
+	}
+
+	// The reload reads every pair again, other sites' included, so one this
+	// move never touches can stop the master, and putting the moved lines
+	// back would not let it start.
+	moved := map[string]string{}
+	for _, r := range matched {
+		moved[fmt.Sprintf("%s:%d", r.File, r.Line)] = to[r.Value]
+	}
+	for _, m := range affected {
+		if err := preflight(m, pairsAfter(m, sv.cfgs[m], moved), ""); err != nil {
+			say(p.T("apache.relocate.preflight", "Nothing was changed, because reloading Apache (`pid {pid}`) would stop it: {error}.",
+				"pid", m.PID, "error", err))
+			return errFailed
 		}
 	}
 

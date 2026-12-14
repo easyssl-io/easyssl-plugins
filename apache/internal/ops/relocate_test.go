@@ -18,7 +18,7 @@ import (
 // relative to ServerRoot in a file an Include reaches through a symlink.
 // Copies of the files are already where they are to move, as the Agent
 // leaves them. The dump is what httpd would report for it.
-func certbotHost(t *testing.T, changed ...string) (string, *master, configReader) {
+func certbotHost(t *testing.T, extra siteB, changed ...string) (string, *master, configReader) {
 	t.Helper()
 	root := ownedDir(t)
 	cert, key := newPair(t, "a.test")
@@ -59,7 +59,25 @@ func certbotHost(t *testing.T, changed ...string) (string, *master, configReader
 			t.Fatal(err)
 		}
 	}
-	m, read := caseOf(root, `# In file: @ROOT@/httpd.conf
+	if err := os.WriteFile(root+"/httpd.pid", []byte("1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, read := caseOf(root, certbotDump+extra.dump, certbotVhosts+extra.vhosts)
+	m.Graceful = false // a supervisor's reload, which needs no pid file guard
+	if len(changed) > 0 {
+		inner := read
+		read = func(m *master) (*serverCfg, []string, error) {
+			s, _, err := inner(m)
+			return s, changed, err
+		}
+	}
+	return root, m, read
+}
+
+// certbotDump is httpd's dump of certbotHost's configuration, and
+// certbotVhosts its virtual hosts listing.
+const (
+	certbotDump = `# In file: @ROOT@/httpd.conf
 #   1:
 Listen 9441
 #   2:
@@ -83,24 +101,26 @@ Listen 9442
   #   5:
   SSLCertificateKeyFile @ROOT@/le/live/a/privkey.pem
 </VirtualHost>
-`, "*:9441                 a.test (@ROOT@/httpd.conf:2)\n*:9442                 a.test (@ROOT@/sites/a.conf:2)\n")
-	m.Graceful = false // a supervisor's reload, which needs no pid file guard
-	if len(changed) > 0 {
-		inner := read
-		read = func(m *master) (*serverCfg, []string, error) {
-			s, _, err := inner(m)
-			return s, changed, err
-		}
-	}
-	return root, m, read
-}
+`
+	certbotVhosts = "*:9441                 a.test (@ROOT@/httpd.conf:2)\n*:9442                 a.test (@ROOT@/sites/a.conf:2)\n"
+)
+
+// siteB is another site certbotHost serves, as httpd's dump and virtual hosts
+// listing report it; the zero value is none.
+type siteB struct{ dump, vhosts string }
 
 // moveOut is the request the Agent sends: one move per spelling, and the
 // references discovery reported.
 func moveOut(t *testing.T, root string, m *master, read configReader) RelocateRequest {
 	t.Helper()
 	targets, _ := analyze([]*master{m}, read)
-	if len(targets) != 1 {
+	var refs []plugincontract.Reference
+	for _, tg := range targets {
+		if strings.HasSuffix(tg.Settings[SettingCertificate], "/le/archive/a/cert1.pem") {
+			refs = tg.References
+		}
+	}
+	if refs == nil {
 		t.Fatalf("targets %+v", targets)
 	}
 	cert, key := root+"/easyssl/a/certificate.pem", root+"/easyssl/a/key.pem"
@@ -110,7 +130,7 @@ func moveOut(t *testing.T, root string, m *master, read configReader) RelocateRe
 			{From: "le/live/a/fullchain.pem", To: cert},
 			{From: root + "/le/live/a/privkey.pem", To: key},
 		},
-		References: targets[0].References,
+		References: refs,
 	}
 }
 
@@ -151,7 +171,7 @@ func configs(t *testing.T, root string) string {
 // only at the start of a line. A second line in the note never reaches the
 // file.
 func TestRelocateLeavesTheNoteAboveEachChangedLine(t *testing.T) {
-	root, m, rd := certbotHost(t)
+	root, m, rd := certbotHost(t, siteB{})
 	req := moveOut(t, root, m, rd)
 	req.Note = "now managed by easySSL\nSSLEngine off"
 	if out, err := runRelocate(t, root, req, m, rd, nil, nil); err != nil {
@@ -170,7 +190,7 @@ func TestRelocateLeavesTheNoteAboveEachChangedLine(t *testing.T) {
 }
 
 func TestRelocateRewritesTheConfirmedLines(t *testing.T) {
-	root, m, rd := certbotHost(t)
+	root, m, rd := certbotHost(t, siteB{})
 	req := moveOut(t, root, m, rd)
 	if len(req.References) != 4 {
 		t.Fatalf("references %+v, want both directives in both files", req.References)
@@ -202,7 +222,7 @@ func TestRelocateRewritesTheConfirmedLines(t *testing.T) {
 }
 
 func TestRelocateRefusesWhatWasNotConfirmed(t *testing.T) {
-	root, m, rd := certbotHost(t)
+	root, m, rd := certbotHost(t, siteB{})
 	before := configs(t, root)
 	full := moveOut(t, root, m, rd)
 	short := full
@@ -219,7 +239,7 @@ func TestRelocateRefusesWhatWasNotConfirmed(t *testing.T) {
 }
 
 func TestRelocateFailedTestPutsTheFilesBack(t *testing.T) {
-	root, m, rd := certbotHost(t)
+	root, m, rd := certbotHost(t, siteB{})
 	before := configs(t, root)
 	out, err := runRelocate(t, root, moveOut(t, root, m, rd), m, rd, errors.New("exit status 1"), nil)
 	if err == nil || !strings.Contains(out, "so nothing was reloaded. The original configuration is back.") {
@@ -236,7 +256,7 @@ func TestRelocateFailedTestPutsTheFilesBack(t *testing.T) {
 // A reload that failed while the master runs puts the files back and
 // reloads again.
 func TestRelocateFailedReloadPutsTheFilesBackAndReloads(t *testing.T) {
-	root, m, rd := certbotHost(t)
+	root, m, rd := certbotHost(t, siteB{})
 	before := configs(t, root)
 	out, err := runRelocate(t, root, moveOut(t, root, m, rd), m, rd, nil, errors.New("the reload command exited with status 1"))
 	if err == nil || !strings.Contains(out, "Reloading Apache (`pid 1`) failed: the reload command exited with status 1. The original configuration is back.") {
@@ -251,7 +271,7 @@ func TestRelocateFailedReloadPutsTheFilesBackAndReloads(t *testing.T) {
 }
 
 func TestRelocateRefusesAConfigurationEditedSinceLoaded(t *testing.T) {
-	root, m, rd := certbotHost(t, "/etc/httpd/conf.d/other.conf")
+	root, m, rd := certbotHost(t, siteB{}, "/etc/httpd/conf.d/other.conf")
 	before := configs(t, root)
 	out, err := runRelocate(t, root, moveOut(t, root, m, rd), m, rd, nil, nil)
 	if err == nil || !strings.Contains(out, "`/etc/httpd/conf.d/other.conf` changed since Apache (`pid 1`) last loaded its configuration") {
@@ -263,7 +283,7 @@ func TestRelocateRefusesAConfigurationEditedSinceLoaded(t *testing.T) {
 }
 
 func TestRelocateRefusesBadDestinations(t *testing.T) {
-	root, m, rd := certbotHost(t)
+	root, m, rd := certbotHost(t, siteB{})
 	before := configs(t, root)
 	for to, why := range map[string]string{
 		"easyssl/a/certificate.pem":      "not an absolute path",
@@ -296,5 +316,62 @@ func TestQuoted(t *testing.T) {
 		if got := quoted(c.path, c.first); got != c.want {
 			t.Errorf("quoted(%q, %q) = %s, want %s", c.path, c.first, got, c.want)
 		}
+	}
+}
+
+// The reload reads every pair again, so a key that no longer matches its
+// certificate stops the master whether it is another site's or the moved
+// one's destination, and putting the moved lines back would not let it
+// start. Nothing is written or run.
+func TestRelocateRefusesAPairTheReloadWouldStopOn(t *testing.T) {
+	b := siteB{`# In file: @ROOT@/b.conf
+#   1:
+SSLEngine on
+#   2:
+Listen 9443
+#   3:
+<VirtualHost *:9443>
+  #   4:
+  ServerName b.test
+  #   5:
+  SSLCertificateFile @ROOT@/b/cert.pem
+  #   6:
+  SSLCertificateKeyFile @ROOT@/b/key.pem
+</VirtualHost>
+`, "*:9443                 b.test (@ROOT@/b.conf:3)\n"}
+	for name, c := range map[string]struct{ broken, want string }{
+		"another site's key":    {"b/key.pem", "/b/key.pem does not match the certificate @ROOT@/b/cert.pem (@ROOT@/b.conf:5)"},
+		"the destination's key": {"easyssl/a/key.pem", "/easyssl/a/key.pem does not match the certificate @ROOT@/easyssl/a/certificate.pem"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root, m, rd := certbotHost(t, b)
+			cert, key := newPair(t, "b.test")
+			if err := os.MkdirAll(root+"/b", 0o755); err != nil {
+				t.Fatal(err)
+			}
+			conf := "SSLEngine on\nListen 9443\n<VirtualHost *:9443>\n  ServerName b.test\n  SSLCertificateFile " + root + "/b/cert.pem\n  SSLCertificateKeyFile " + root + "/b/key.pem\n</VirtualHost>\n"
+			for p, content := range map[string]string{"b.conf": conf, "b/cert.pem": cert, "b/key.pem": key} {
+				if err := os.WriteFile(filepath.Join(root, p), []byte(content), 0o640); err != nil {
+					t.Fatal(err)
+				}
+			}
+			req := moveOut(t, root, m, rd)
+			_, other := newPair(t, "other.test")
+			if err := os.WriteFile(filepath.Join(root, c.broken), []byte(other), 0o640); err != nil {
+				t.Fatal(err)
+			}
+			before := configs(t, root)
+			out, err := runRelocate(t, root, req, m, rd, nil, nil)
+			want := strings.ReplaceAll(c.want, "@ROOT@", root)
+			if err == nil || !strings.Contains(out, "Nothing was changed, because reloading Apache (`pid 1`) would stop it: the key ") || !strings.Contains(out, want) {
+				t.Fatalf("relocate = %v\n%s", err, out)
+			}
+			if configs(t, root) != before {
+				t.Error("a refused move changed the configuration")
+			}
+			if _, err := os.Stat(root + "/log"); !os.IsNotExist(err) {
+				t.Error("a refused move ran a step")
+			}
+		})
 	}
 }

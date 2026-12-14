@@ -98,7 +98,7 @@ func Deploy(ctx context.Context, req DeployRequest, stdout, stderr io.Writer) er
 	}
 
 	// Step 4: every other pair the reload loads.
-	if err := preflight(m, s, certPath); err != nil {
+	if err := preflight(m, loadedPairs(m, s), certPath); err != nil {
 		return fmt.Errorf("nothing was written, because the reload would fail on a file this Deployment does not touch: %w", err)
 	}
 
@@ -224,14 +224,24 @@ type pair struct {
 // with SSLEngine on, and the server-level ones when the main server serves TLS
 // or such a virtual host has none of its own and inherits them. A
 // certificate with no key of its own carries its key inside.
-func loadedPairs(m *master, s *serverCfg) []pair {
+func loadedPairs(m *master, s *serverCfg) []pair { return pairsAfter(m, s, nil) }
+
+// pairsAfter is loadedPairs once each directive whose file:line is a key of
+// moved names that key's path instead.
+func pairsAfter(m *master, s *serverCfg, moved map[string]string) []pair {
 	var out []pair
+	path := func(d directive) string {
+		if p, ok := moved[fmt.Sprintf("%s:%d", d.file, d.line)]; ok {
+			return p
+		}
+		return resolveIn(m.ServerRoot, d.args[0])
+	}
 	add := func(certs, keys []directive) {
 		for i, c := range certs {
-			p := pair{cert: resolveIn(m.ServerRoot, c.args[0]), at: fmt.Sprintf("%s:%d", c.file, c.line)}
+			p := pair{cert: path(c), at: fmt.Sprintf("%s:%d", c.file, c.line)}
 			p.key = p.cert
 			if i < len(keys) {
-				p.key = resolveIn(m.ServerRoot, keys[i].args[0])
+				p.key = path(keys[i])
 			}
 			out = append(out, p)
 		}
@@ -253,19 +263,19 @@ func loadedPairs(m *master, s *serverCfg) []pair {
 	return out
 }
 
-// preflight checks every certificate and key pair m loads, other than the
-// Target's own, the way mod_ssl will on the reload: each file readable by the
-// master, each key matching the certificate at its position, and an encrypted
-// key only when the master already holds it decrypted, which mod_ssl keeps
-// across a reload only for a key file unchanged since it was loaded. httpd's
-// configuration test checks none of this, and any one of them makes the
-// master exit on the reload.
-func preflight(m *master, s *serverCfg, skip string) error {
+// preflight checks the certificate and key pairs m will load, other than
+// the one whose certificate is skip, the way mod_ssl will on the reload: each
+// file readable by the master, each key matching the certificate at its
+// position, and an encrypted key only when the master already holds it
+// decrypted, which mod_ssl keeps across a reload only for a key file
+// unchanged since it was loaded. httpd's configuration test checks none of
+// this, and any one of them makes the master exit on the reload.
+func preflight(m *master, pairs []pair, skip string) error {
 	loaded, err := os.Stat(m.PidFile)
 	if err != nil {
 		return fmt.Errorf("the PidFile %s: %w", m.PidFile, err)
 	}
-	for _, p := range loadedPairs(m, s) {
+	for _, p := range pairs {
 		if p.cert == skip {
 			continue
 		}
