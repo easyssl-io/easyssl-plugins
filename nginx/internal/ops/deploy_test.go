@@ -391,7 +391,7 @@ func TestDeployRefusesADirectory(t *testing.T) {
 
 // A Target whose file is a symlink in a user's directory to a file root
 // writes is refused before anything is written or run: the user could point
-// it at any of root's files. https://github.com/easyssl-io/easyssl-parent/issues/357
+// it at any of root's files.
 func TestDeployRefusesALinkAnotherUserCanRetarget(t *testing.T) {
 	dir := ownedDir(t)
 	file := testroot.RootsFileAndAUsersDir(t, dir, ownedDir(t))

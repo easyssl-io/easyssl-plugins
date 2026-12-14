@@ -2,6 +2,16 @@
 
 Every release of the `apache` Plugin, newest first, each tagged `apache/v<version>`.
 
+## 0.2.13
+
+Built against `easyssl-contract` 0.2.6. Relocating a certificate checks, before
+writing anything, every certificate and key pair each Apache master it will
+reload is to load, the moved one at its new files included, and refuses with
+"Nothing was changed", naming the file, when a key does not match its
+certificate or cannot be read. Before, a mismatched key of another site made
+the reload stop the master, and the undo failed on the same key, taking every
+site on the server down.
+
 ## 0.2.12
 
 Built against `easyssl-contract` 0.2.6. A Deployment refuses a certificate or
