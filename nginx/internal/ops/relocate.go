@@ -17,6 +17,7 @@ import (
 	"github.com/easyssl-io/easyssl-plugins/internal/buildversion"
 	"github.com/easyssl-io/easyssl-plugins/internal/hostfile"
 	"github.com/easyssl-io/easyssl-plugins/internal/relocation"
+	"github.com/easyssl-io/easyssl-plugins/internal/stopping"
 )
 
 // errFailed is a relocate that changed nothing, or put back what it changed:
@@ -132,6 +133,10 @@ func relocate(ctx context.Context, p l10n.Printer, req RelocateRequest, found []
 		say(p.T("nginx.relocate.not_found", "Nothing was changed: {error}. Run the command again to see the configuration as it is now.", "error", err))
 		return errFailed
 	}
+	if ctx.Err() != nil {
+		say(p.T("nginx.relocate.asked_to_stop_before", "Nothing was changed: the Agent asked this run to stop."))
+		return errFailed
+	}
 	written, err := hostfile.WriteAll(WriteFileFlag, changes)
 	if err != nil {
 		say(p.T("nginx.relocate.write_failed", "Nothing was changed, because a configuration file could not be written: {error}", "error", err))
@@ -144,6 +149,8 @@ func relocate(ctx context.Context, p l10n.Printer, req RelocateRequest, found []
 	// undo puts every file back, reloads the masters already reloaded with
 	// them, and says what failed and that the original configuration is back.
 	undo := func(reloaded []*instance, what string) error {
+		ctx, cancel := stopping.Undo(ctx)
+		defer cancel()
 		if err := written.Revert(); err != nil {
 			say(p.T("nginx.relocate.revert_failed", "{what} Putting the original configuration back failed too: {error}", "what", what, "error", err))
 			return errFailed
@@ -163,6 +170,9 @@ func relocate(ctx context.Context, p l10n.Printer, req RelocateRequest, found []
 	for _, in := range masters {
 		fmt.Fprintf(stdout, "$ %s\n", in.Test)
 		if err := runScript(ctx, in.Test, in.Cred, stdout, stderr); err != nil {
+			if ctx.Err() != nil {
+				return undo(nil, p.T("nginx.relocate.asked_to_stop", "The Agent asked this run to stop, so nothing was reloaded."))
+			}
 			return undo(nil, p.T("nginx.relocate.test_failed", "The test command `{command}` {exit}, so nothing was reloaded.",
 				"command", in.Test, "exit", describeExit(err)))
 		}
@@ -174,6 +184,10 @@ func relocate(ctx context.Context, p l10n.Printer, req RelocateRequest, found []
 		reloaded = append(reloaded, in)
 		if err == nil {
 			err = confirmReload(*in, mark)
+		}
+		if err != nil && ctx.Err() != nil {
+			return undo(reloaded, p.T("nginx.relocate.asked_to_stop_reloading", "The Agent asked this run to stop while nginx (`pid {pid}`) was reloading.",
+				"pid", in.PID))
 		}
 		if err != nil {
 			return undo(reloaded, p.T("nginx.relocate.reload_failed", "Reloading nginx (`pid {pid}`) failed: {error}.",

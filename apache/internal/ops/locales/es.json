@@ -78,5 +78,8 @@
   "apache.relocate.done": {
     "one": "Se cambió {n} línea; Apache probó la configuración y la recargó.",
     "other": "Se cambiaron {n} líneas; Apache probó la configuración y la recargó."
-  }
+  },
+  "apache.relocate.asked_to_stop_before": "No se cambió nada: el Agente pidió detener esta ejecución.",
+  "apache.relocate.asked_to_stop": "El Agente pidió detener esta ejecución, así que no se recargó nada.",
+  "apache.relocate.asked_to_stop_reloading": "El Agente pidió detener esta ejecución mientras Apache (`pid {pid}`) se recargaba."
 }

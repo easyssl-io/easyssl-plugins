@@ -16,6 +16,7 @@ import (
 	"github.com/easyssl-io/easyssl-plugins/internal/buildversion"
 	"github.com/easyssl-io/easyssl-plugins/internal/hostfile"
 	"github.com/easyssl-io/easyssl-plugins/internal/relocation"
+	"github.com/easyssl-io/easyssl-plugins/internal/stopping"
 )
 
 // errFailed is a relocate that changed nothing, or put back what it changed:
@@ -145,6 +146,10 @@ func relocate(ctx context.Context, p l10n.Printer, req RelocateRequest, masters 
 		say(p.T("apache.relocate.not_found", "Nothing was changed: {error}. Run the command again to see the configuration as it is now.", "error", err))
 		return errFailed
 	}
+	if ctx.Err() != nil {
+		say(p.T("apache.relocate.asked_to_stop_before", "Nothing was changed: the Agent asked this run to stop."))
+		return errFailed
+	}
 	written, err := hostfile.WriteAll(WriteFileFlag, changes)
 	if err != nil {
 		say(p.T("apache.relocate.write_failed", "Nothing was changed, because a configuration file could not be written: {error}", "error", err))
@@ -158,6 +163,8 @@ func relocate(ctx context.Context, p l10n.Printer, req RelocateRequest, masters 
 	// starts one the reload stopped, and says what failed and that the
 	// original configuration is back.
 	undo := func(reloaded []*master, what string) error {
+		ctx, cancel := stopping.Undo(ctx)
+		defer cancel()
 		if err := written.Revert(); err != nil {
 			say(p.T("apache.relocate.revert_failed", "{what} Putting the original configuration back failed too: {error}", "what", what, "error", err))
 			return errFailed
@@ -180,6 +187,9 @@ func relocate(ctx context.Context, p l10n.Printer, req RelocateRequest, masters 
 
 	for _, m := range affected {
 		if err := testMaster(ctx, m, stdout); err != nil {
+			if ctx.Err() != nil {
+				return undo(nil, p.T("apache.relocate.asked_to_stop", "The Agent asked this run to stop, so nothing was reloaded."))
+			}
 			return undo(nil, p.T("apache.relocate.test_failed", "The test command `{command}` {exit}, so nothing was reloaded.",
 				"command", m.testCommand(), "exit", describeExit(err)))
 		}
@@ -196,6 +206,10 @@ func relocate(ctx context.Context, p l10n.Printer, req RelocateRequest, masters 
 		if err != nil {
 			for _, l := range emergLines(m) {
 				fmt.Fprintf(stdout, "error log: %s\n", l)
+			}
+			if ctx.Err() != nil {
+				return undo(reloaded, p.T("apache.relocate.asked_to_stop_reloading", "The Agent asked this run to stop while Apache (`pid {pid}`) was reloading.",
+					"pid", m.PID))
 			}
 			why := err.Error()
 			if errors.Is(err, errStopped) {

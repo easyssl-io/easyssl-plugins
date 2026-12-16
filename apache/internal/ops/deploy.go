@@ -17,6 +17,7 @@ import (
 	"github.com/easyssl-io/easyssl-plugins/internal/cmdoutput"
 	"github.com/easyssl-io/easyssl-plugins/internal/hostfile"
 	"github.com/easyssl-io/easyssl-plugins/internal/pemfile"
+	"github.com/easyssl-io/easyssl-plugins/internal/stopping"
 )
 
 // Deploy installs a Certificate at an Apache Target. Before writing anything
@@ -141,6 +142,8 @@ func Deploy(ctx context.Context, req DeployRequest, stdout, stderr io.Writer) er
 
 	if err := reload(ctx, m, req.Settings[SettingReload], stdout, stderr); err != nil {
 		written.Restore(stdout, stderr)
+		ctx, cancel := stopping.Undo(ctx)
+		defer cancel()
 		if !m.alive() {
 			return recoverMaster(ctx, m, s, stdout, stderr, fmt.Errorf("the reload command %s", describeExit(err)))
 		}
@@ -154,6 +157,8 @@ func Deploy(ctx context.Context, req DeployRequest, stdout, stderr io.Writer) er
 		return nil
 	}
 	written.Restore(stdout, stderr)
+	ctx, cancel := stopping.Undo(ctx)
+	defer cancel()
 	if !m.alive() {
 		return recoverMaster(ctx, m, s, stdout, stderr, err)
 	}

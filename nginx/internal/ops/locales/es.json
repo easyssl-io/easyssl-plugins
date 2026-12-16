@@ -65,5 +65,8 @@
   "nginx.relocate.done": {
     "one": "Se cambió {n} línea; nginx probó la configuración y la recargó.",
     "other": "Se cambiaron {n} líneas; nginx probó la configuración y la recargó."
-  }
+  },
+  "nginx.relocate.asked_to_stop_before": "No se cambió nada: el Agente pidió detener esta ejecución.",
+  "nginx.relocate.asked_to_stop": "El Agente pidió detener esta ejecución, así que no se recargó nada.",
+  "nginx.relocate.asked_to_stop_reloading": "El Agente pidió detener esta ejecución mientras nginx (`pid {pid}`) se recargaba."
 }

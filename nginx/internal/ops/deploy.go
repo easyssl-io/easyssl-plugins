@@ -18,6 +18,7 @@ import (
 	"github.com/easyssl-io/easyssl-plugins/internal/cmdoutput"
 	"github.com/easyssl-io/easyssl-plugins/internal/hostfile"
 	"github.com/easyssl-io/easyssl-plugins/internal/pemfile"
+	"github.com/easyssl-io/easyssl-plugins/internal/stopping"
 	"github.com/easyssl-io/easyssl-plugins/internal/tlscheck"
 )
 
@@ -149,6 +150,8 @@ func Deploy(ctx context.Context, req DeployRequest, stdout, stderr io.Writer) er
 		fmt.Fprintf(stdout, "nginx logged: %s\n", l)
 	}
 	written.Restore(stdout, stderr)
+	ctx, cancel := stopping.Undo(ctx)
+	defer cancel()
 	if errors.Is(err, tlscheck.ErrGone) {
 		return fmt.Errorf("%v after the reload; the previous files were put back, and nginx has to be started again", err)
 	}
