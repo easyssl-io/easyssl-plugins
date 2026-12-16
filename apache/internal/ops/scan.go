@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/easyssl-io/easyssl-contract/plugincontract"
 	"github.com/easyssl-io/easyssl-plugins/internal/hostfile"
 )
 
@@ -401,7 +402,7 @@ func (m *master) command(args ...string) string {
 	words = append(words, args...)
 	q := make([]string, len(words))
 	for i, w := range words {
-		q[i] = shellQuote(w)
+		q[i] = plugincontract.ShellQuote(w)
 	}
 	return strings.Join(q, " ")
 }
@@ -411,9 +412,9 @@ func (m *master) testCommand() string { return m.command("-t") }
 func (m *master) reloadCommand() string {
 	switch m.Supervisor.Kind {
 	case "systemd":
-		return "systemctl reload " + shellQuote(m.Supervisor.Name)
+		return "systemctl reload " + plugincontract.ShellQuote(m.Supervisor.Name)
 	case "openrc":
-		return "rc-service " + shellQuote(m.Supervisor.Name) + " reload"
+		return "rc-service " + plugincontract.ShellQuote(m.Supervisor.Name) + " reload"
 	}
 	// runit's `sv reload` sends SIGHUP, which Apache treats as a full restart,
 	// so a runit master gets the graceful command too.
@@ -594,15 +595,4 @@ func firstError(out string, err error) string {
 		}
 	}
 	return err.Error()
-}
-
-// shellQuote makes one word of s for the `/bin/sh -e -c` the test and reload
-// settings run through. Paths come from a running process on the host and are
-// attacker-influenced while the command runs as root: a space would split
-// one, and a `;` would run what follows.
-func shellQuote(s string) string {
-	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-@:+,=") == "" {
-		return s
-	}
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
