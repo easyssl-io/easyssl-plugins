@@ -2,6 +2,12 @@
 
 Every release of the `generic-cli` Plugin, newest first, each tagged `generic-cli/v<version>`.
 
+## 0.2.11
+
+Built against `easyssl-contract` 0.2.0. No change in what it does: released
+because the code it shares with the other Plugins changed, for stopping a
+`deploy` or `relocate`, which it does not use.
+
 ## 0.2.10
 
 Built against `easyssl-contract` 0.2.0. No change in what it does: released

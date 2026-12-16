@@ -2,6 +2,15 @@
 
 Every release of the `nginx` Plugin, newest first, each tagged `nginx/v<version>`.
 
+## 0.2.14
+
+Built against `easyssl-contract` 0.2.8. When the Agent asks it to stop a
+`deploy` or `relocate`, it puts back what it changed before ending. It no
+longer trims a large `discover` answer or flags it as truncated: the Agent
+0.2.14 trims it to whole installation points, so an older Agent refuses an
+answer over 256 KiB. Paths and names in the commands it builds are quoted with
+the contract's `ShellQuote`, shared with the Agent.
+
 ## 0.2.13
 
 Built against `easyssl-contract` 0.2.6. No change in what it does: released so
