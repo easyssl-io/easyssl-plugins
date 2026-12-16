@@ -42,7 +42,6 @@
   "apache.problem.unsafe_path": "El archivo del certificado no puede reemplazarse de forma segura, porque un usuario distinto de su propietario podría cambiar adónde lleva su ruta: {reason}.",
   "apache.problem.unreachable": "El archivo del certificado se escribiría como el uid {writer}, propietario de un directorio en su camino, que no puede llegar a él: `{dir}` tiene el modo {mode} y pertenece al uid {owner}, así que toda escritura fallaría con \"permission denied\". Da a los directorios del camino un solo propietario, normalmente root, y vuelve a descubrir.",
   "apache.warning.not_a_file": "`{value}` (`{at}`) nombra un certificado guardado en un token y no en un archivo, así que un Despliegue no tiene archivo que escribir, y no se informa nada de ahí",
-  "apache.warning.too_many": "Se encontraron {count} certificados más que no se informan, porque una respuesta informa como mucho {max}.",
   "apache.problem.key_not_a_file": "Su clave `{value}` (`{at}`) está guardada en un token y no en un archivo, así que un Despliegue no tiene archivo donde escribirla.",
   "apache.problem.names_unreadable": "No pudieron leerse sus nombres: {error}.",
   "apache.problem.key_unreadable": "`pid {pid}` se ejecuta como uid {uid} y no puede leer su clave `{key}`, así que su próxima recarga o reinicio falla.",
