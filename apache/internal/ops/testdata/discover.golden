@@ -10,6 +10,78 @@ SUGGEST @ROOT@/AA/aa.crt
   reload: /opt/httpd/bin/httpd -f @ROOT@/AA/httpd.conf -k graceful
   ref SSLCertificateFile @ROOT@/AA/httpd.conf:22 @ROOT@/AA/aa.crt
   ref SSLCertificateKeyFile @ROOT@/AA/httpd.conf:23 @ROOT@/AA/aa.key
+SUGGEST @ROOT@/AB/abv.crt
+  key: @ROOT@/AB/abv.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/AB/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/AB/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/AB/httpd.conf:26 @ROOT@/AB/abv.crt
+  ref SSLCertificateKeyFile @ROOT@/AB/httpd.conf:27 @ROOT@/AB/abv.key
+SUGGEST @ROOT@/G/g1.crt
+  key: @ROOT@/G/g1.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/G/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/G/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/G/httpd.conf:24 @ROOT@/G/g1.crt
+  ref SSLCertificateKeyFile @ROOT@/G/httpd.conf:25 @ROOT@/G/g1.key
+SUGGEST @ROOT@/G/g2.crt
+  key: @ROOT@/G/g2.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/G/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/G/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/G/httpd.conf:30 @ROOT@/G/g2.crt
+  ref SSLCertificateKeyFile @ROOT@/G/httpd.conf:31 @ROOT@/G/g2.key
+SUGGEST @ROOT@/H/hx.crt
+  key: @ROOT@/H/hx.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/H/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/H/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/H/httpd.conf:24 @ROOT@/H/hx.crt
+  ref SSLCertificateKeyFile @ROOT@/H/httpd.conf:25 @ROOT@/H/hx.key
+SUGGEST @ROOT@/S/s.crt
+  key: @ROOT@/S/s.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/S/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/S/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/S/httpd.conf:21 @ROOT@/S/s.crt
+  ref SSLCertificateKeyFile @ROOT@/S/httpd.conf:22 @ROOT@/S/s.key
+SUGGEST @ROOT@/U/uec.crt
+  key: @ROOT@/U/uec.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/U/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/U/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/U/httpd.conf:26 @ROOT@/U/uec.crt
+  ref SSLCertificateKeyFile @ROOT@/U/httpd.conf:27 @ROOT@/U/uec.key
+SUGGEST @ROOT@/U/ursa.crt
+  key: @ROOT@/U/ursa.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/U/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/U/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/U/httpd.conf:24 @ROOT@/U/ursa.crt
+  ref SSLCertificateKeyFile @ROOT@/U/httpd.conf:25 @ROOT@/U/ursa.key
+SUGGEST @ROOT@/V/v1.crt
+  key: @ROOT@/V/v1.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/V1/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/V1/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/V1/httpd.conf:24 @ROOT@/V/v1.crt
+  ref SSLCertificateKeyFile @ROOT@/V1/httpd.conf:25 @ROOT@/V/v1.key
+SUGGEST @ROOT@/V/v2.crt
+  key: @ROOT@/V/v2.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/V2/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/V2/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/V2/httpd.conf:24 @ROOT@/V/v2.crt
+  ref SSLCertificateKeyFile @ROOT@/V2/httpd.conf:25 @ROOT@/V/v2.key
+SUGGEST @ROOT@/V/v3.crt
+  key: @ROOT@/V/v3.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/V3/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/V3/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/V3/httpd.conf:24 @ROOT@/V/v3.crt
+  ref SSLCertificateKeyFile @ROOT@/V3/httpd.conf:25 @ROOT@/V/v3.key
+SUGGEST @ROOT@/W/w.crt
+  key: @ROOT@/W/w.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/W/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/W/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/W/httpd.conf:25 @ROOT@/W/w.crt
+  ref SSLCertificateKeyFile @ROOT@/W/httpd.conf:26 @ROOT@/W/w.key
+SUGGEST @ROOT@/X/x1.crt
+  key: @ROOT@/X/x1.key
+  test: /opt/httpd/bin/httpd -f @ROOT@/X1/httpd.conf -t
+  reload: /opt/httpd/bin/httpd -f @ROOT@/X1/httpd.conf -k graceful
+  ref SSLCertificateFile @ROOT@/X1/httpd.conf:25 @ROOT@/X/x1.crt
+  ref SSLCertificateKeyFile @ROOT@/X1/httpd.conf:26 @ROOT@/X/x1.key
 REPORT @ROOT@/AB/ab.crt
   key: @ROOT@/AB/ab.key
   test: /opt/httpd/bin/httpd -f @ROOT@/AB/httpd.conf -t
@@ -17,12 +89,6 @@ REPORT @ROOT@/AB/ab.crt
   ref SSLCertificateFile @ROOT@/AB/httpd.conf:21 @ROOT@/AB/ab.crt
   ref SSLCertificateKeyFile @ROOT@/AB/httpd.conf:22 @ROOT@/AB/ab.key
   warn It is configured at server level (`@ROOT@/AB/httpd.conf:21`), but every TLS virtual host has its own certificate and the main server serves no TLS, so nothing serves it.
-SUGGEST @ROOT@/AB/abv.crt
-  key: @ROOT@/AB/abv.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/AB/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/AB/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/AB/httpd.conf:26 @ROOT@/AB/abv.crt
-  ref SSLCertificateKeyFile @ROOT@/AB/httpd.conf:27 @ROOT@/AB/abv.key
 REPORT @ROOT@/B/b1.crt
   key: @ROOT@/B/b1.key
   test: /opt/httpd/bin/httpd -f @ROOT@/B/httpd.conf -t
@@ -100,18 +166,6 @@ REPORT @ROOT@/F/f2.crt
   ref SSLCertificateFile @ROOT@/F/httpd.conf:28 @ROOT@/F/f2.crt
   ref SSLCertificateKeyFile @ROOT@/F/httpd.conf:29 @ROOT@/F/f2.key
   warn Name collision on `*:9446`: `@ROOT@/F/httpd.conf:26` never gets its name `localhost`, which `@ROOT@/F/httpd.conf:21` takes. Apache picks the first virtual host that matches a name, so a virtual host is never served for a name another one takes, yet Apache still loads its certificate on every reload. Give each virtual host names of its own.
-SUGGEST @ROOT@/G/g1.crt
-  key: @ROOT@/G/g1.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/G/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/G/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/G/httpd.conf:24 @ROOT@/G/g1.crt
-  ref SSLCertificateKeyFile @ROOT@/G/httpd.conf:25 @ROOT@/G/g1.key
-SUGGEST @ROOT@/G/g2.crt
-  key: @ROOT@/G/g2.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/G/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/G/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/G/httpd.conf:30 @ROOT@/G/g2.crt
-  ref SSLCertificateKeyFile @ROOT@/G/httpd.conf:31 @ROOT@/G/g2.key
 REPORT @ROOT@/H/h.crt
   key: @ROOT@/H/h.key
   test: /opt/httpd/bin/httpd -f @ROOT@/H/httpd.conf -t
@@ -119,12 +173,6 @@ REPORT @ROOT@/H/h.crt
   ref SSLCertificateFile @ROOT@/H/httpd.conf:30 @ROOT@/H/h.crt
   ref SSLCertificateKeyFile @ROOT@/H/httpd.conf:31 @ROOT@/H/h.key
   warn Nothing listens where the virtual host at `@ROOT@/H/httpd.conf:27` could be reached (`*:9448`, no matching `Listen`), so it is never reached.
-SUGGEST @ROOT@/H/hx.crt
-  key: @ROOT@/H/hx.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/H/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/H/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/H/httpd.conf:24 @ROOT@/H/hx.crt
-  ref SSLCertificateKeyFile @ROOT@/H/httpd.conf:25 @ROOT@/H/hx.key
 REPORT @ROOT@/I/i.crt
   key: @ROOT@/I/i.key
   test: /opt/httpd/bin/httpd -f @ROOT@/I/httpd.conf -t
@@ -199,60 +247,12 @@ REPORT @ROOT@/R/r.crt
   ref SSLCertificateFile @ROOT@/R2/httpd.conf:24 @ROOT@/R/r.crt
   ref SSLCertificateKeyFile @ROOT@/R2/httpd.conf:25 @ROOT@/R/r.key
   warn 2 Apache instances load it (`pid 1018`, `pid 1019`), and a renewal is complete only once every one of them has reloaded. Give each instance its own copy.
-SUGGEST @ROOT@/S/s.crt
-  key: @ROOT@/S/s.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/S/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/S/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/S/httpd.conf:21 @ROOT@/S/s.crt
-  ref SSLCertificateKeyFile @ROOT@/S/httpd.conf:22 @ROOT@/S/s.key
 REPORT @ROOT@/T/t.crt
   key: 
   test: /opt/httpd/bin/httpd -f @ROOT@/T/httpd.conf -t
   reload: /opt/httpd/bin/httpd -f @ROOT@/T/httpd.conf -k graceful
   ref SSLCertificateFile @ROOT@/T/httpd.conf:24 @ROOT@/T/t.crt
   warn The private key is inside the certificate file (no `SSLCertificateKeyFile` for `@ROOT@/T/httpd.conf:24`), and a Deployment writes them as two files.
-SUGGEST @ROOT@/U/uec.crt
-  key: @ROOT@/U/uec.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/U/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/U/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/U/httpd.conf:26 @ROOT@/U/uec.crt
-  ref SSLCertificateKeyFile @ROOT@/U/httpd.conf:27 @ROOT@/U/uec.key
-SUGGEST @ROOT@/U/ursa.crt
-  key: @ROOT@/U/ursa.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/U/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/U/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/U/httpd.conf:24 @ROOT@/U/ursa.crt
-  ref SSLCertificateKeyFile @ROOT@/U/httpd.conf:25 @ROOT@/U/ursa.key
-SUGGEST @ROOT@/V/v1.crt
-  key: @ROOT@/V/v1.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/V1/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/V1/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/V1/httpd.conf:24 @ROOT@/V/v1.crt
-  ref SSLCertificateKeyFile @ROOT@/V1/httpd.conf:25 @ROOT@/V/v1.key
-SUGGEST @ROOT@/V/v2.crt
-  key: @ROOT@/V/v2.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/V2/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/V2/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/V2/httpd.conf:24 @ROOT@/V/v2.crt
-  ref SSLCertificateKeyFile @ROOT@/V2/httpd.conf:25 @ROOT@/V/v2.key
-SUGGEST @ROOT@/V/v3.crt
-  key: @ROOT@/V/v3.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/V3/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/V3/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/V3/httpd.conf:24 @ROOT@/V/v3.crt
-  ref SSLCertificateKeyFile @ROOT@/V3/httpd.conf:25 @ROOT@/V/v3.key
-SUGGEST @ROOT@/W/w.crt
-  key: @ROOT@/W/w.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/W/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/W/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/W/httpd.conf:25 @ROOT@/W/w.crt
-  ref SSLCertificateKeyFile @ROOT@/W/httpd.conf:26 @ROOT@/W/w.key
-SUGGEST @ROOT@/X/x1.crt
-  key: @ROOT@/X/x1.key
-  test: /opt/httpd/bin/httpd -f @ROOT@/X1/httpd.conf -t
-  reload: /opt/httpd/bin/httpd -f @ROOT@/X1/httpd.conf -k graceful
-  ref SSLCertificateFile @ROOT@/X1/httpd.conf:25 @ROOT@/X/x1.crt
-  ref SSLCertificateKeyFile @ROOT@/X1/httpd.conf:26 @ROOT@/X/x1.key
 REPORT @ROOT@/X/x2.crt
   key: @ROOT@/X/x2.key
   test: /opt/httpd/bin/httpd -f @ROOT@/X2/httpd.conf -t

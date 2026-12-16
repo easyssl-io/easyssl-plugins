@@ -485,34 +485,24 @@ func TestUnreadableCertificateIsNotSuggested(t *testing.T) {
 	}
 }
 
-// An answer past the contract's bound keeps the suggested Targets and says
-// how many were left out, so the Agent does not refuse it whole.
-func TestCappedKeepsTheSuggestedFirst(t *testing.T) {
+// An Agent leaves out the end of an answer too large to forward, so the
+// suggested installation points come first.
+func TestSuggestedFirst(t *testing.T) {
 	var targets []DiscoveredTarget
-	for i := range plugincontract.MaxDiscoveredTargets + 5 {
-		tg := DiscoveredTarget{Settings: map[string]string{SettingCertificate: fmt.Sprintf("/c/%03d.crt", i)}}
+	for i := range 6 {
+		tg := DiscoveredTarget{Settings: map[string]string{SettingCertificate: fmt.Sprintf("/c/%d.crt", i)}}
 		if i%2 == 0 {
 			tg.Warnings = []l10n.Text{literal("x")}
 		}
 		targets = append(targets, tg)
 	}
-	got, warnings := capped(targets, []l10n.Text{})
-	if len(got) != plugincontract.MaxDiscoveredTargets || !hasWarning(warnings, "5 more certificates") {
-		t.Fatalf("%d targets, warnings %q", len(got), warnings)
+	suggestedFirst(targets)
+	var got []string
+	for _, tg := range targets {
+		got = append(got, tg.Settings[SettingCertificate])
 	}
-	n := 0
-	for _, tg := range got {
-		if suggested(tg) {
-			n++
-		}
-	}
-	if n != (plugincontract.MaxDiscoveredTargets+5)/2 {
-		t.Fatalf("%d suggested kept, want every one", n)
-	}
-	if !slices.IsSortedFunc(got, func(a, b DiscoveredTarget) int {
-		return strings.Compare(a.Settings[SettingCertificate], b.Settings[SettingCertificate])
-	}) {
-		t.Fatal("the kept Targets are not in path order")
+	if strings.Join(got, " ") != "/c/1.crt /c/3.crt /c/5.crt /c/0.crt /c/2.crt /c/4.crt" {
+		t.Fatalf("order %v", got)
 	}
 }
 

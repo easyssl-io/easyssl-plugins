@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/easyssl-io/easyssl-contract/plugincontract"
 	"github.com/easyssl-io/easyssl-plugins/internal/cmdoutput"
 	"github.com/easyssl-io/easyssl-plugins/internal/pemfile"
 	"github.com/easyssl-io/easyssl-plugins/internal/tlscheck"
@@ -129,10 +130,10 @@ func needsDialog(m *master, s *serverCfg) bool {
 func startSnapshot(ctx context.Context, m *master, stdout, stderr io.Writer) (string, error) {
 	script := `exec "$0" "$@"`
 	if m.NoFile != "" {
-		script = `ulimit -Sn ` + shellQuote(m.NoFile) + ` 2>/dev/null || true; ` + script
+		script = `ulimit -Sn ` + plugincontract.ShellQuote(m.NoFile) + ` 2>/dev/null || true; ` + script
 	}
 	if m.Umask != "" {
-		script = `umask ` + shellQuote(m.Umask) + `; ` + script
+		script = `umask ` + plugincontract.ShellQuote(m.Umask) + `; ` + script
 	}
 	argv := append([]string{"/bin/sh", "-c", script, m.Exe}, m.Replay...)
 	argv = append(argv, "-k", "start")

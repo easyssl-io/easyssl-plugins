@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/easyssl-io/easyssl-contract/plugincontract"
 )
 
 // scan walks /proc and returns one instance per running nginx master, each
@@ -154,13 +156,13 @@ func decide(in *instance) {
 	in.Test = testCommand(in)
 	if unit := systemdUnit(in.PID); unit != "" {
 		if systemctlShow(unit, "ExecReload") != "" {
-			in.Reload = "systemctl reload " + shellQuote(unit)
+			in.Reload = "systemctl reload " + plugincontract.ShellQuote(unit)
 			return
 		}
 	}
 
 	if svc := openrcService(in.PID); svc != "" {
-		in.Reload = "rc-service " + shellQuote(svc) + " reload"
+		in.Reload = "rc-service " + plugincontract.ShellQuote(svc) + " reload"
 		return
 	}
 
@@ -173,19 +175,6 @@ func decide(in *instance) {
 // since a test against another configuration says nothing about this master.
 func testCommand(in *instance) string {
 	return in.command("-t")
-}
-
-// shellQuote makes one word of s for the `/bin/sh -e -c` the test and reload
-// settings run through. The paths and names come from a running process on
-// the host, and nginx can be started by any user with any path, so a path is
-// attacker-influenced while the command runs as root: a space would split it
-// and a `;` would run what follows. A plain word is left as it is, so the
-// usual command still reads as one would type it.
-func shellQuote(s string) string {
-	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-@:+,=") == "" {
-		return s
-	}
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 // systemdUnit reads the unit name out of the process's cgroup. This asks which

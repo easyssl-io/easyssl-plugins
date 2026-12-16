@@ -31,7 +31,6 @@
   "nginx.problem.unused_module_level": "Está configurado en `{at}`, fuera de todo servidor, pero ningún servidor que lo hereda escucha con `ssl`, así que nada lo sirve.",
   "nginx.problem.config_changed": "`{files}` cambió desde que nginx (`pid {pid}`) cargó su configuración por última vez, así que una recarga también aplicaría esos cambios.",
   "nginx.problem.pid_file": "`{pidfile}`, donde su comando de recarga `nginx -s reload` lee el pid al que enviar la señal, no nombra `pid {pid}`, así que la recarga no llegaría a él.",
-  "nginx.warning.too_many": "Se encontraron {count} certificados más que no se informan, porque una respuesta informa como mucho {max}.",
   "nginx.problem.key_not_a_file": "Su clave `{value}` (`{at}`) no es el nombre de un archivo (contiene una variable, o empieza por `data:`, `engine:` o `store:`), así que un Despliegue no tiene archivo donde escribirla.",
   "nginx.problem.no_certificate": "No contiene ningún certificado PEM, así que no pueden leerse sus nombres.",
   "nginx.problem.names_unreadable": "No pudieron leerse sus nombres: {error}.",
@@ -66,5 +65,8 @@
   "nginx.relocate.done": {
     "one": "Se cambió {n} línea; nginx probó la configuración y la recargó.",
     "other": "Se cambiaron {n} líneas; nginx probó la configuración y la recargó."
-  }
+  },
+  "nginx.relocate.asked_to_stop_before": "No se cambió nada: el Agente pidió detener esta ejecución.",
+  "nginx.relocate.asked_to_stop": "El Agente pidió detener esta ejecución, así que no se recargó nada.",
+  "nginx.relocate.asked_to_stop_reloading": "El Agente pidió detener esta ejecución mientras nginx (`pid {pid}`) se recargaba."
 }

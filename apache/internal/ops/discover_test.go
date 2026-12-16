@@ -255,21 +255,6 @@ func TestReplayOf(t *testing.T) {
 	}
 }
 
-func TestShellQuote(t *testing.T) {
-	for in, want := range map[string]string{
-		"/usr/sbin/apache2":    "/usr/sbin/apache2",
-		"/srv/my site/h.conf":  "'/srv/my site/h.conf'",
-		"a;rm -rf /":           "'a;rm -rf /'",
-		"it's":                 `'it'\''s'`,
-		"":                     "''",
-		"LoadModule x /m/x.so": "'LoadModule x /m/x.so'",
-	} {
-		if got := shellQuote(in); got != want {
-			t.Errorf("shellQuote(%q) = %s, want %s", in, got, want)
-		}
-	}
-}
-
 func TestCatalog(t *testing.T) { l10ncheck.Check(t, ".", "locales") }
 
 func TestURIRe(t *testing.T) {

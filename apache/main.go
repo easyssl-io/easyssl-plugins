@@ -12,7 +12,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,6 +20,7 @@ import (
 
 	"github.com/easyssl-io/easyssl-plugins/apache/internal/ops"
 	"github.com/easyssl-io/easyssl-plugins/internal/hostfile"
+	"github.com/easyssl-io/easyssl-plugins/internal/stopping"
 )
 
 // maxRequest bounds what is read from stdin. A certificate, its chain and a key
@@ -55,14 +55,18 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 		}
 		// No response document: the exit status is the answer, and everything the run
 		// had to say is already on the two streams.
-		return ops.Deploy(context.Background(), req, stdout, os.Stderr)
+		ctx, stop := stopping.Context()
+		defer stop()
+		return ops.Deploy(ctx, req, stdout, os.Stderr)
 	case ops.OpRelocate:
 		var req ops.RelocateRequest
 		if err := readJSON(stdin, &req); err != nil {
 			return fmt.Errorf("reading the relocate request: %w", err)
 		}
 		// Answered like deploy: the exit status, and what happened on stdout.
-		return ops.Relocate(context.Background(), req, stdout, os.Stderr)
+		ctx, stop := stopping.Context()
+		defer stop()
+		return ops.Relocate(ctx, req, stdout, os.Stderr)
 	case ops.WriteFileFlag:
 		// Not an Agent operation: deploy runs this executable again with it, under
 		// the credentials of a file's owner, to replace a file in a directory that

@@ -626,13 +626,6 @@ func analyze(masters []*master, read configReader) ([]DiscoveredTarget, []l10n.T
 			References: referencesOf(f.locs),
 			Warnings:   sv.warningsOf(f),
 		}
-		if len(t.References) > plugincontract.MaxReferences {
-			// The answer would be refused whole; a move of this certificate is
-			// refused instead, since its confirmed references would not be
-			// all of them, and the Agent is told so it offers none.
-			t.References = t.References[:plugincontract.MaxReferences]
-			t.ReferencesTruncated = true
-		}
 		if sv.readErr[f.path] == nil {
 			ci := sv.infos[f.path]
 			// TODO: report the SSLCertificateChainFile's certificates as the
@@ -646,37 +639,13 @@ func analyze(masters []*master, read configReader) ([]DiscoveredTarget, []l10n.T
 		}
 		targets = append(targets, t)
 	}
-	targets, warnings = capped(targets, warnings)
-	budgetPEM(targets)
+	suggestedFirst(targets)
 	return targets, warnings
 }
 
-// capped keeps an answer within the contract's bound on discovered Targets,
-// which the Agent would otherwise refuse whole: the suggested ones first, then
-// the warned, and a warning counting what was left out.
-// budgetPEM keeps the PEM the answer's certificates carry within
-// pemfile.MaxReportedPEM, so an Agent does not refuse the answer for its size.
-func budgetPEM(targets []DiscoveredTarget) {
-	var pairs []pemfile.PEMPair
-	for i := range targets {
-		if c := targets[i].Certificate; c != nil {
-			pairs = append(pairs, pemfile.PEMPair{Leaf: &c.CertificatePem, Chain: &c.ChainPem})
-		}
-	}
-	pemfile.Budget(pairs, pemfile.MaxReportedPEM)
-}
-
-func capped(targets []DiscoveredTarget, warnings []l10n.Text) ([]DiscoveredTarget, []l10n.Text) {
-	if len(targets) <= plugincontract.MaxDiscoveredTargets {
-		return targets, warnings
-	}
+// suggestedFirst puts the installation points with no warning ahead of the
+// warned ones, each group in the order found: an Agent that must leave some
+// of a large answer out leaves out the last.
+func suggestedFirst(targets []DiscoveredTarget) {
 	sort.SliceStable(targets, func(i, j int) bool { return len(targets[i].Warnings) == 0 && len(targets[j].Warnings) > 0 })
-	left := len(targets) - plugincontract.MaxDiscoveredTargets
-	targets = targets[:plugincontract.MaxDiscoveredTargets]
-	sort.SliceStable(targets, func(i, j int) bool {
-		return targets[i].Settings[SettingCertificate] < targets[j].Settings[SettingCertificate]
-	})
-	return targets, append(warnings, T("apache.warning.too_many",
-		"{count} more certificates were found and are not reported, because one answer reports at most {max}.",
-		"count", left, "max", plugincontract.MaxDiscoveredTargets))
 }

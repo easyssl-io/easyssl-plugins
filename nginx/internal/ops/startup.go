@@ -10,6 +10,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/easyssl-io/easyssl-contract/plugincontract"
 	crossplane "github.com/nginxinc/nginx-go-crossplane"
 )
 
@@ -177,7 +178,7 @@ func (in *instance) words() []string {
 func (in *instance) command(args ...string) string {
 	var q []string
 	for _, w := range in.words() {
-		q = append(q, shellQuote(w))
+		q = append(q, plugincontract.ShellQuote(w))
 	}
 	return strings.Join(append(q, args...), " ")
 }
