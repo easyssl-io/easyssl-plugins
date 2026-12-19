@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -91,5 +92,49 @@ func TestRelocateAskedToStopDuringTheReloadReloadsTheOriginal(t *testing.T) {
 	}
 	if got := content(t, log); got != "test\nreload\nreload\n" {
 		t.Errorf("commands ran as %q, want test, the stopped reload, and the reload of the original", got)
+	}
+}
+
+// A stop during a Deployment's reload puts the previous pair back, so that no
+// later reload picks up one whose Deployment failed, and reloads nginx with it,
+// since the stopped command may already have signaled the master.
+func TestDeployAskedToStopDuringTheReloadPutsTheFilesBack(t *testing.T) {
+	dir := ownedDir(t)
+	certPath, keyPath := filepath.Join(dir, "cert.pem"), filepath.Join(dir, "key.pem")
+	for p, body := range map[string]string{certPath: "old cert\n", keyPath: "old key\n"} {
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := issue(t, "ec", "site.example.test")
+	log, mark := filepath.Join(dir, "log"), filepath.Join(dir, "reloading")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		for ctx.Err() == nil {
+			if _, err := os.Stat(mark); err == nil {
+				cancel()
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}()
+	var out bytes.Buffer
+	err := Deploy(ctx, DeployRequest{
+		CertificatePem: m.cert, PrivateKeyPem: m.key,
+		Settings: map[string]string{
+			SettingCertificate: certPath, SettingKey: keyPath,
+			SettingTest:   "true",
+			SettingReload: "echo reload >> " + log + "; if [ ! -e " + mark + " ]; then touch " + mark + "; exec sleep 30; fi",
+		},
+	}, &out, &out)
+	if err == nil || !strings.Contains(err.Error(), "asked to stop") {
+		t.Fatalf("Deploy = %v\n%s", err, out.String())
+	}
+	if got := content(t, certPath) + content(t, keyPath); got != "old cert\nold key\n" {
+		t.Errorf("the previous pair was not put back: %q", got)
+	}
+	if got := content(t, log); got != "reload\nreload\n" {
+		t.Errorf("reloads ran as %q, want the stopped one and one with the previous pair", got)
 	}
 }
