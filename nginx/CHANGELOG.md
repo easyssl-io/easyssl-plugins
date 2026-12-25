@@ -2,6 +2,12 @@
 
 Every release of the `nginx` Plugin, newest first, each tagged `nginx/v<version>`.
 
+## 0.2.15
+
+Built against `easyssl-contract` 0.2.8. A `deploy` the Agent asks to stop while
+nginx reloads puts the previous certificate and key back and reloads nginx with
+them, instead of leaving the new pair on disk for a later reload to serve.
+
 ## 0.2.14
 
 Built against `easyssl-contract` 0.2.8. When the Agent asks it to stop a

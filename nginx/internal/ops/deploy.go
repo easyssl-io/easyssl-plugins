@@ -41,7 +41,9 @@ const liveNote = "Installed and reloaded. nginx applies a reload after this comm
 // keeps its previous configuration when applying it fails. When the test
 // fails, or the new Certificate is not served, the files it replaced are put
 // back, so a later reload for any other reason does not pick up a pair nginx
-// refused, and after a reload nginx is reloaded with them again.
+// refused, and after a reload nginx is reloaded with them again. The same when
+// the Agent asks it to stop during the reload, which may have been signaled
+// already.
 //
 // There is no response document: the exit status is the answer, and what
 // happened is on stdout and stderr, which the Agent records in order.
@@ -133,6 +135,15 @@ func Deploy(ctx context.Context, req DeployRequest, stdout, stderr io.Writer) er
 		if errors.Is(err, errGuard) {
 			written.Restore(stdout, stderr)
 			return fmt.Errorf("%v; the previous files were put back", err)
+		}
+		if ctx.Err() != nil {
+			written.Restore(stdout, stderr)
+			ctx, cancel := stopping.Undo(ctx)
+			defer cancel()
+			if rerr := reload(ctx, req, guards, reloadAs, stdout, stderr); rerr != nil {
+				return fmt.Errorf("asked to stop during the reload; the previous files were put back, and reloading them failed: %v", rerr)
+			}
+			return errors.New("asked to stop during the reload; the previous files were put back and nginx was reloaded with them")
 		}
 		return fmt.Errorf("%v; the new files stay in place, and nginx keeps serving what it last loaded", err)
 	}
