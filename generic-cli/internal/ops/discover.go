@@ -40,7 +40,7 @@ func Describe() DescribeResponse {
 			// anything a reader would type or look for, and every translation keeps the
 			// same spans around the same literals.
 			Description: T("generic_cli.setting.install.description", "The command that installs a new Certificate on this Target and reloads "+
-				"the service that uses it. Before running it, easySSL writes the material to "+
+				"the service that uses it. Before running it, the Agent writes the material to "+
 				"temporary files and passes their paths in the environment, deleting them once the "+
 				"command returns. Copying whichever of them the service reads to where it expects "+
 				"them, and reloading it, is this command's job.\n\n"+

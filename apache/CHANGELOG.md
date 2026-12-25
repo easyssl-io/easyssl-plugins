@@ -2,6 +2,12 @@
 
 Every release of the `apache` Plugin, newest first, each tagged `apache/v<version>`.
 
+## 0.2.15
+
+Built against `easyssl-contract` 0.2.8. The systemd unit it restarts Apache
+through says "Apache restarted by the Agent", naming no product, since the
+Agent may be installed under another name.
+
 ## 0.2.14
 
 Built against `easyssl-contract` 0.2.8. When the Agent asks it to stop a
