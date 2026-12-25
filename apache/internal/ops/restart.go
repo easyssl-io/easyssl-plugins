@@ -175,7 +175,7 @@ func startTransient(ctx context.Context, m *master, argv []string, stdout, stder
 		return "systemd-run", err
 	}
 	unit := fmt.Sprintf("easyssl-apache-%d-%d", m.PID, time.Now().Unix())
-	args := []string{"--unit", unit, "--description", "Apache restarted by easySSL after pid " + strconv.Itoa(m.PID) + " stopped",
+	args := []string{"--unit", unit, "--description", "Apache restarted by the Agent after pid " + strconv.Itoa(m.PID) + " stopped",
 		"-p", "EnvironmentFile=" + envFile.Name(), "-p", "WorkingDirectory=/"}
 	if foreground(m) {
 		args = append(args, "-p", "Type=simple")

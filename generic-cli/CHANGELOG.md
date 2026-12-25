@@ -2,6 +2,12 @@
 
 Every release of the `generic-cli` Plugin, newest first, each tagged `generic-cli/v<version>`.
 
+## 0.2.12
+
+Built against `easyssl-contract` 0.2.0. The install command's help and
+its default script say "the Agent" instead of easySSL, since the Agent may be
+installed under another name.
+
 ## 0.2.11
 
 Built against `easyssl-contract` 0.2.0. No change in what it does: released
